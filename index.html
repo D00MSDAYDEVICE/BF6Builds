@@ -1,0 +1,881 @@
+<!doctype html>
+<html lang="en" class="accent-pending">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Best Builds</title>
+<style>
+  :root {
+    --bg: #0d0f12;
+    --panel: #15181d;
+    --panel-2: #1b1f26;
+    --line: #262b33;
+    --text: #e8eaed;
+    --muted: #8b939e;
+    --accent: #ff3c00;
+    --warn: #e5534b;
+    --view-a: #232831;
+    --view-b: #101216;
+  }
+  @media (prefers-color-scheme: light) {
+    :root:not([data-theme="dark"]) {
+      --bg: #f3f4f6; --panel: #ffffff; --panel-2: #f7f8fa; --line: #e2e5ea;
+      --text: #15181d; --muted: #5d6673; --accent: #ff3c00; --warn: #c93c35;
+      --view-a: #eef0f3; --view-b: #d5d9df;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    background: var(--bg); color: var(--text);
+    font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  /* One shared WebGL canvas sits over the page; each panel's .view is a scissor window into it. */
+  #gl { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 2; display: block; }
+
+  header.page { max-width: 1280px; margin: 0 auto; padding: 48px 16px 24px; }
+  .accent-pending header.page .kicker { opacity: 0; }   /* avoid a flash of the default colour before builds.json loads */
+  header.page .kicker { transition: opacity .15s; color: var(--accent); font-weight: 700; letter-spacing: .14em; text-transform: uppercase; font-size: 12px; }
+  header.page h1 { margin: 6px 0 4px; font-size: clamp(28px, 4vw, 42px); line-height: 1.1; letter-spacing: -.01em; }
+  header.page p { margin: 0; color: var(--muted); max-width: 60ch; }
+
+  main { max-width: 1280px; margin: 0 auto; padding: 8px 16px 64px;
+         display: grid; gap: 20px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 560px), 1fr)); }
+
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; display: flex; flex-direction: column; }
+  .view { position: relative; aspect-ratio: 16 / 8; cursor: grab; touch-action: none;
+          background: radial-gradient(120% 90% at 50% 40%, var(--view-a), var(--view-b)); }
+  .view:active { cursor: grabbing; }
+  .rank { position: absolute; top: 12px; left: 14px; z-index: 3; font-weight: 800; font-size: 13px; letter-spacing: .08em;
+          color: var(--accent); background: color-mix(in srgb, var(--panel) 70%, transparent); padding: 2px 8px; border-radius: 4px; }
+  .status { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); font-size: 13px; z-index: 1; text-align: center; padding: 16px; }
+  .status.err { color: var(--warn); }
+  .spin { width: 22px; height: 22px; border: 2px solid var(--line); border-top-color: var(--accent); border-radius: 50%; animation: spin .8s linear infinite; margin: 0 auto 8px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .hint { position: absolute; right: 12px; bottom: 10px; z-index: 3; font-size: 11px; color: var(--muted); opacity: 0; transition: opacity .2s; pointer-events: none; }
+  .view:hover .hint { opacity: .9; }
+
+  .meta { padding: 16px 18px 18px; display: flex; flex-direction: column; gap: 10px; flex: 1; }
+  .meta .wpn { color: var(--muted); font-size: 12px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; }
+  .meta h2 { margin: 0; font-size: 20px; line-height: 1.25; }
+  .meta .notes { margin: 0; color: var(--muted); }
+  .loadout { margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 6px; }
+  .loadout div { background: var(--panel-2); border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; min-width: 0; }
+  .loadout dt { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
+  .loadout dd { margin: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .loadout div.bad { border-color: var(--warn); }
+  .loadout div.bad dd { color: var(--warn); }
+
+  footer.page { max-width: 1280px; margin: 0 auto; padding: 0 16px 40px; color: var(--muted); font-size: 12px; }
+  footer.page a { color: inherit; }
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+
+<header class="page">
+  <div class="kicker" id="kicker"></div>
+  <h1 id="title"></h1>
+  <p id="subtitle"></p>
+</header>
+<main id="list"></main>
+<footer class="page">
+  3D models and data load from the <a href="https://battlefield6tracker.com" target="_blank" rel="noopener">BF6 Tracker</a> gunsmith CDN. Drag to rotate · double-click to reset.
+</footer>
+
+<!-- ======================================================================
+     Page text and display settings. The builds themselves live in
+     builds.json and are managed from loadouts.html (password protected).
+     ====================================================================== -->
+<script>
+window.PAGE = {
+  kicker: "Battlefield Unlocks",
+  title: "Top Builds",
+  subtitle: "Our current picks of the strongest loadouts.",
+  channel: "live",     // "live" or "labs" (upcoming-season preview)
+  quality: "hi",       // texture tier: "lo" (512px), "hi" (2048px), "full" (native, heavy)
+  autoRotate: true,
+  // Model lighting. Lower = darker. Try values in the address bar first, e.g. index.html?exposure=0.9&env=0.3
+  exposure: 1.1,       // overall brightness (the source site uses 1.5)
+  envLight: 0.1,       // soft ambient/reflection light; lower gives deeper shadows and more contrast (source: 0.5)
+  keyLight: 1.0,       // directional light from upper front; adds highlights and shape (source: 0.5)
+};
+</script>
+
+<script type="importmap">
+{ "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+
+<script type="module">
+import * as THREE from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+
+const CDN = "https://cdn.battlefield6tracker.com/gunsmith3d/";
+let SKIN_NAMES = {};   // "<weapon key>/<skin id>" -> English name, from builds.json settings
+const PAGE = Object.assign({ channel: "live", quality: "hi", autoRotate: true, exposure: 1.0, envLight: 0.3, keyLight: 0.9 }, window.PAGE || {});
+{
+  // Optional address-bar overrides for trying lighting values: ?exposure=&env=&key=
+  const q = new URLSearchParams(location.search), num = (k) => (q.has(k) && isFinite(+q.get(k)) ? +q.get(k) : null);
+  if (num("exposure") !== null) PAGE.exposure = num("exposure");
+  if (num("env") !== null) PAGE.envLight = num("env");
+  if (num("key") !== null) PAGE.keyLight = num("key");
+}
+
+const SLOT_LABELS = {
+  sight: "Optic", secondarysight: "Secondary optic", muzzle: "Muzzle", barrel: "Barrel",
+  toprail: "Top rail", rightrail: "Right rail", leftrail: "Left rail", bottomrail: "Underbarrel",
+  magazine: "Magazine", ammo: "Ammo", ergonomic: "Ergonomic",
+};
+const SLOT_ALIASES = { optic: "sight", scope: "sight", underbarrel: "bottomrail", grip: "bottomrail", mag: "magazine" };
+const CLASS_LABELS = { ar: "Assault rifle", carbine: "Carbine", smg: "SMG", mg: "LMG", lmg: "LMG", dmr: "DMR",
+  sniper: "Sniper rifle", sr: "Sniper rifle", boltaction: "Sniper rifle", shotgun: "Shotgun", sg: "Shotgun",
+  pistol: "Pistol", hg: "Pistol", handgun: "Pistol", sidearm: "Pistol", assault: "Assault rifle", assaultrifle: "Assault rifle" };
+
+// ---------------------------------------------------------------- data ----
+const jsonCache = new Map();
+function getJSON(url, opts) {
+  if (!jsonCache.has(url)) {
+    jsonCache.set(url, fetch(url, opts).then((r) => {
+      if (!r.ok) throw new Error(`HTTP ${r.status} for ${url}`);
+      return r.json();
+    }).catch((e) => { jsonCache.delete(url); throw e; }));
+  }
+  return jsonCache.get(url);
+}
+async function getManifest() {
+  const ch = await getJSON(CDN + "channels.json", { cache: "no-store" });
+  const c = ch.channels[PAGE.channel] || ch.channels.live || Object.values(ch.channels)[0];
+  return getJSON(CDN + c.manifest);
+}
+const norm = (s) => String(s ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
+
+// ------------------------------------------------------------ renderer ----
+const canvas = document.getElementById("gl");
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = PAGE.exposure;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.setClearColor(0x000000, 0);
+
+const scene = new THREE.Scene();
+{
+  // Same studio lighting as the source viewer: a slightly cool room environment plus a soft key light.
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const room = new RoomEnvironment(renderer);
+  const tint = (() => { const e = [1 - 0.45, 1 - 0.26, 1]; const l = 0.2126 * e[0] + 0.7152 * e[1] + 0.0722 * e[2]; return new THREE.Color(e[0] / l, e[1] / l, e[2] / l); })();
+  room.traverse((o) => { if (o.isMesh) { o.material = o.material.clone(); o.material.color.multiply(tint); o.material.emissive && o.material.emissive.multiply(tint); } });
+  scene.environment = pmrem.fromScene(room, 0.04).texture;
+  const key = new THREE.DirectionalLight(0xffffff, PAGE.keyLight);
+  key.position.set(1, 2, 1.5);
+  scene.add(key);
+}
+const ENV_INTENSITY = 2.2 * PAGE.envLight;
+const uTime = { value: 0 };
+const uGlow = { value: 0.012 };
+
+const gltfLoader = new GLTFLoader();
+const texLoader = new THREE.TextureLoader();
+const WHITE = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); WHITE.needsUpdate = true;
+const BLACK = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); BLACK.needsUpdate = true;
+
+// Shared across every panel and weapon.
+const geoCache = new Map();   // url -> Promise<BufferGeometry[]>
+const texCache = new Map();   // url+flags -> Texture (userData.ready: Promise)
+
+function loadGeo(url) {
+  if (!geoCache.has(url)) {
+    geoCache.set(url, gltfLoader.loadAsync(url).then((g) => {
+      const out = [];
+      g.scene.traverse((o) => { if (o.isMesh) out.push(o.geometry); });
+      return out;
+    }));
+  }
+  return geoCache.get(url);
+}
+
+function loadTex(rec, srgb, repeat) {
+  if (!rec || !rec.lo) return null;
+  const k = rec.lo + (srgb ? "#s" : "") + (repeat ? "#r" : "");
+  if (texCache.has(k)) return texCache.get(k);
+  const t = new THREE.Texture();
+  t.flipY = false;
+  t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+  t.anisotropy = 8;
+  if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.userData.rec = rec;
+  t.userData.ready = texLoader.loadAsync(CDN + rec.lo)
+    .then((img) => { t.image = img.image; t.needsUpdate = true; })
+    .catch(() => {});
+  texCache.set(k, t);
+  return t;
+}
+
+// Swap a texture's 512px placeholder for the chosen quality tier once the build is on screen.
+function upgradeTex(t) {
+  if (PAGE.quality === "lo" || t.userData.upgrading) return;
+  const rec = t.userData.rec;
+  if (!rec) return;
+  t.userData.upgrading = true;
+  const tries = [PAGE.quality === "full" && rec.full, rec.hi].filter(Boolean);
+  const attempt = (i) => i >= tries.length ? null :
+    texLoader.loadAsync(CDN + tries[i]).then((img) => {
+      t.dispose();            // GPU storage is fixed-size; free it so the larger image gets a fresh allocation
+      t.image = img.image; t.needsUpdate = true;
+    }).catch(() => attempt(i + 1));
+  t.userData.ready.then(() => attempt(0));
+}
+
+// ------------------------------------------------- hardware material ----
+// Parameter hashes from the weapon material data, packed into the shader's uniforms.
+const P = {
+  EN: ["5bd49a3a", "5f9e9107", "dcbed674", "10b85f87"], A: ["c05d12d1", "f7260557", "78a18510", "cc256d19"],
+  B: ["7a265697", "d5acf6f0", "79cafafa", "276b5fcb"], C: ["9ba685f3", "0fe0ca0c", "5e85fba3", "93581365"],
+  K1: ["9ee801f1", "a0ded6c9", "549b509c", "54032f60"], K2: ["46409de4", "e7f1908e", "212e6336", "affdd4f4"],
+  W1: ["2a79a147", "39dee0fd", "d15be405", "c670c04c"], W2: ["9a08904a", "e4545fd2", "e46d0895", "18681938"],
+  R1: ["3997d87d", "36c51776", "d04ae8e1", "054aa8a6"], R2: ["91bf5144", "28f2cd05", "bd02f272", "036881e7"],
+  M1: ["d6d0107d", "1402b599", "86c59795", "e41f2e10"], M2: ["41d2ce94", "7be2d14d", "1a7bf2e9", "84d1b298"],
+  E: ["087534d1", "14d2f0d0", "5fd69bbd", "2be9af25"],
+};
+function paintUniforms(par) {
+  const f = (k, d = 0) => { const v = par[k]; return v === undefined ? d : Array.isArray(v) ? v[0] : v; };
+  const v3 = (k, d = 0.5) => { const v = par[k]; return Array.isArray(v) ? new THREE.Vector3(v[0], v[1], v[2]) : new THREE.Vector3(d, d, d); };
+  const pZ = [], pS = [], pE = [], pK1 = [], pK2 = [], pW1 = [], pW2 = [];
+  for (let i = 0; i < 4; i++) {
+    pZ.push(new THREE.Vector4(f(P.EN[i]), f(P.A[i], 0.5), f(P.B[i]), f(P.C[i], 1)));
+    pS.push(new THREE.Vector4(f(P.R1[i], 0.5), f(P.R2[i], 0.5), f(P.M1[i]), f(P.M2[i])));
+    pE.push(new THREE.Vector4(f(P.E[i], 1), 0, 0, 0));
+    pK1.push(v3(P.K1[i])); pK2.push(v3(P.K2[i])); pW1.push(v3(P.W1[i], 0.01)); pW2.push(v3(P.W2[i], 0.74));
+  }
+  const em = v3("653e5e4a", 0), cl = (x) => Math.min(Math.max(x, 0), 1);
+  return {
+    pZ: { value: pZ }, pS: { value: pS }, pE: { value: pE }, pK1: { value: pK1 }, pK2: { value: pK2 }, pW1: { value: pW1 }, pW2: { value: pW2 },
+    pG0: { value: new THREE.Vector4(f("dde9d46c", 4), f("4b44b623"), f("daad1350", 0.4), f("dea65175")) },
+    pG1: { value: new THREE.Vector4(f("bc33d812"), f("e5554ea1", 1), f("baa3bd08"), f("c387272f")) },
+    pG2: { value: new THREE.Vector4(f("083c2b78"), f("33ca0bd1"), f("e23ff10a", 1), 0) },
+    pDirt: { value: v3("daa199f8", 0.05) }, pWear1: { value: v3("d45185ba", 0.01) }, pWear2: { value: v3("3835848b", 0.74) },
+    pEm0: { value: new THREE.Vector4(f("7cf068fc"), f("005742f8"), f("df4f2f97", 1), f("396200b8", 5)) },
+    pEm1: { value: new THREE.Vector4(cl(em.x), cl(em.y), cl(em.z), f("b7ef0f0f", 15)) },
+  };
+}
+
+const HW_DECL = `uniform sampler2D nmtMap; uniform sampler2D woMap; uniform sampler2D camoMap; uniform sampler2D detMap;
+uniform float detOn; uniform float detTile; uniform vec2 detUv1s;
+uniform vec4 pZ[4]; uniform vec4 pS[4]; uniform vec4 pE[4]; uniform vec3 pK1[4]; uniform vec3 pK2[4]; uniform vec3 pW1[4]; uniform vec3 pW2[4];
+uniform vec4 pG0; uniform vec4 pG1; uniform vec4 pG2; uniform vec3 pDirt; uniform vec3 pWear1; uniform vec3 pWear2;
+uniform vec4 pEm0; uniform vec4 pEm1; uniform float uTime; uniform float uGlow;
+varying vec2 vUv1; varying vec4 vPaint;
+float gK=0.0, gCA=0.0, gP=0.0, gS=0.0, gW=0.0, gDirt=0.0, gSmooth=0.5, gMetal=0.0; vec4 gCam=vec4(0.0); vec4 gSp=vec4(0.0); vec4 gNmt=vec4(0.5); vec4 gDet=vec4(0.5);
+float ovl(float b, float s){ return b < 0.5 ? 2.0*b*s : 1.0 - 2.0*(1.0-b)*(1.0-s); }
+`;
+const HW_MAP = `
+  gSmooth = sampledDiffuseColor.a; gNmt = texture2D(nmtMap, vMapUv); gMetal = gNmt.b;
+  if (detOn > 0.5) { gDet = texture2D(detMap, vUv1 * detUv1s * detTile); diffuseColor.rgb *= 2.0 * gDet.z; gSmooth = clamp(gSmooth * 2.0 * gDet.w, 0.0, 1.0); }
+  {
+    int zi = vPaint.r >= 0.875 ? 0 : (vPaint.r >= 0.75 ? 1 : (vPaint.r >= 0.625 ? 2 : 3));
+    vec4 Z = zi==0 ? pZ[0] : (zi==1 ? pZ[1] : (zi==2 ? pZ[2] : pZ[3]));
+    vec3 K1 = zi==0 ? pK1[0] : (zi==1 ? pK1[1] : (zi==2 ? pK1[2] : pK1[3]));
+    vec3 K2 = zi==0 ? pK2[0] : (zi==1 ? pK2[1] : (zi==2 ? pK2[2] : pK2[3]));
+    vec3 W1 = zi==0 ? pW1[0] : (zi==1 ? pW1[1] : (zi==2 ? pW1[2] : pW1[3]));
+    vec3 W2 = zi==0 ? pW2[0] : (zi==1 ? pW2[1] : (zi==2 ? pW2[2] : pW2[3]));
+    float E = zi==0 ? pE[0].x : (zi==1 ? pE[1].x : (zi==2 ? pE[2].x : pE[3].x));
+    gSp = zi==0 ? pS[0] : (zi==1 ? pS[1] : (zi==2 ? pS[2] : pS[3]));
+    float s = vPaint.a > 0.5 ? 0.0 : 1.0; gS = s;
+    vec4 wo = texture2D(woMap, vMapUv); float na = gNmt.a;
+    float EN = Z.x, A = Z.y, B = Z.z, C = Z.w;
+    vec3 base = diffuseColor.rgb;
+    float m50 = clamp(na*50.0, 0.0, 1.0) * (C < 0.001 ? 0.0 : 1.0);
+    vec3 b1 = mix(base, vec3(C*base.b), m50*EN);
+    gCam = texture2D(camoMap, vUv1 * pG0.x);
+    gCA = clamp(pG0.w > 0.5 ? 1.0 : (pG1.x > 0.5 ? 1.0 : gCam.a), 0.0, 1.0);
+    float lo = clamp(A*1.96 - 0.981, 0.0, 1.0), hi = clamp(A*1.96 + 0.02, 0.0, 1.0);
+    float cov = clamp((na - lo) / max(hi - lo, 1e-4), 0.0, 1.0);
+    gK = clamp(EN * (B > 0.99 ? 0.0 : 1.0) * cov, 0.0, 1.0);
+    vec3 a1 = b1 + (gCam.rgb - b1) * gCA * gK;
+    gP = clamp((na > 0.0 ? 1.0 : 0.0) * B * EN * cov, 0.0, 1.0);
+    vec3 a3 = mix(a1, mix(K1, K2, s), gP);
+    gDirt = abs(pG1.z) > 1.5e-5 ? clamp((wo.g - 1.0 + pG1.z) / pG1.z, 0.0, 1.0) : 0.0;
+    vec3 a4 = mix(a3, pDirt, gDirt);
+    float e0 = pG1.w > 1e-5 ? clamp((wo.r - 1.0 + pG1.w) / pG1.w, 0.0, 1.0) : 0.0;
+    gW = e0*e0*(3.0 - 2.0*e0) * (s > 0.5 ? 1.0 : mix(pG1.y, E, EN));
+    vec3 wc = mix(mix(pWear1, W1, EN), mix(pWear2, W2, EN), s);
+    diffuseColor.rgb = a4 + gW * (wc - a4);
+    float r0 = gSmooth;
+    float cr = pG1.x > 0.5 ? pG0.z * gCam.a : pG0.z;
+    float r1 = r0 + (ovl(r0, cr) - r0) * gK * gCA;
+    float pr = mix(gSp.y, gSp.x, s); pr = pr + (pr*r0 - pr) * 0.1 * clamp(2.0*pr - 1.0, 0.0, 1.0);
+    float r2 = mix(r1, ovl(r1, pr), gP);
+    float r3 = mix(r2, pG2.x, gDirt);
+    gSmooth = r3 + gW * (mix(pG2.y, pG2.z, s) - r3);
+    float mz = gMetal;
+    float cmet = pG0.w > 0.5 ? pG0.y * gCam.a : pG0.y;
+    float m1 = mix(mz, cmet, gCA * gK);
+    float mp = s > 0.5 ? clamp(gSp.z*2.0 - 1.0 + mz, 0.0, 1.0) : gSp.w;
+    gMetal = clamp(mix(m1, mp, gP) + s * gW, 0.0, 1.0);
+  }`;
+const HW_EMISSIVE = `#include <emissivemap_fragment>
+  if (pEm0.x > 0.5) {
+    float mk = pEm0.y > 1.5 ? 0.0 : (pEm0.y > 0.5 ? texture2D(woMap, vMapUv).r : gNmt.a);
+    mk = clamp((mk - 0.02) * 1.0204082, 0.0, 1.0);
+    float t = pEm0.w * uTime; float an = 0.0; int md = int(pEm0.z + 0.5);
+    if (md == 0) an = clamp(sin(t + gSmooth * 65.0) * 0.6 + 0.4, 0.0, 1.0);
+    else if (md == 1) an = abs((fract(t) - 0.5) * 2.0);
+    else if (md == 2) an = 0.5;
+    totalEmissiveRadiance += pEm1.rgb * mk * pEm1.w * an * uGlow;
+  }`;
+
+const compose = (p, q) => new THREE.Matrix4().compose(new THREE.Vector3(...p), new THREE.Quaternion(...q), new THREE.Vector3(1, 1, 1));
+const pick = (par, k, d) => (par[k] === undefined ? d : par[k]);
+const slotDefault = (s) => (s.default > 0 && s.default < s.entries.length ? s.default : 0);
+
+// --------------------------------------------------------- weapon kit ----
+// Everything that depends on one weapon's data file: build resolution, posing, materials.
+class WeaponKit {
+  constructor(key, meta, data) {
+    this.key = key; this.meta = meta; this.t = data;
+    this.inv = data.bones.map((b) => new THREE.Matrix4().fromArray(b.inv));
+    this.mats = new Map();
+    this.reachable = this.computeReachable();
+  }
+
+  texRec(k) { return typeof k === "object" ? k : this.t.textures[k]; }
+  tex(k, srgb, repeat) { return loadTex(this.texRec(k), srgb, repeat); }
+
+  weaponClass() {
+    for (const p of Object.values(this.t.geo)) {
+      const m = /hardware\/weapons\/([^/]+)\/([^/]+)\//.exec(p);
+      if (m && !m[1].startsWith("_") && m[2] === this.key) return CLASS_LABELS[m[1]] || m[1].toUpperCase();
+    }
+    return "";
+  }
+
+  // Sets that can ever become active; used to decide which mesh rules apply.
+  computeReachable() {
+    const t = this.t, de = new Set(), g = new Set();
+    Object.values(t.attachments || {}).forEach((a) => a.unlocks.forEach((u) => g.add(u)));
+    t.skins.forEach((s) => s.mdv && g.add(s.mdv));
+    t.weapon_item && g.add(t.weapon_item);
+    t.slots.forEach((s) => { if (s.required && s.entries.length) { const it = t.entries[s.entries[slotDefault(s)]].item; it && g.add(it); } });
+    g.forEach((a) => (t.item_var[a] || []).forEach((e) => de.add(e)));
+    const b = new Set();
+    for (let n = 0; n < 16; n++) {
+      const before = b.size + de.size;
+      for (const s of t.slots) {
+        s.entries.forEach((e, i) => { if ((s.required && i === slotDefault(s)) || s.selectors[i].some((x) => g.has(x))) b.add(e); });
+        for (const r of s.rules)
+          if (r.kind === 1 && r.prio >= 0 && r.conds.every((c) => de.has(c)))
+            r.outs.forEach((o) => { if (s.entries[o] !== undefined) b.add(s.entries[o]); });
+      }
+      b.forEach((e) => t.entries[e].sets.forEach((x) => de.add(x)));
+      if (b.size + de.size === before) break;
+    }
+    return de;
+  }
+
+  // Skin + slot picks -> the list of model entries to draw.
+  resolve(skin, picks) {
+    const t = this.t, A = new Set(), E = {};
+    for (const k of skin.attachments) { const a = t.attachments[k]; E[a ? a.slot : k] = k; }
+    for (const [k, v] of Object.entries(picks)) v === null ? delete E[k] : (E[k] = v);
+    for (const k of Object.values(E)) { const a = t.attachments[k]; a && a.unlocks.forEach((u) => A.add(u)); }
+    skin.mdv && A.add(skin.mdv);
+    t.weapon_item && A.add(t.weapon_item);
+    const C = new Set();
+    for (const k of A) (t.item_var[k] || []).forEach((j) => C.add(j));
+    const addSets = (e) => t.entries[e].sets.forEach((j) => C.add(j));
+    for (let n = 0; n < 4; n++) {
+      const before = A.size;
+      for (const s of t.slots)
+        if (s.required && s.entries.length && !s.selectors.some((sel) => sel.some((u) => A.has(u)))) {
+          const it = t.entries[s.entries[slotDefault(s)]].item; it && A.add(it);
+        }
+      if (A.size === before) break;
+    }
+    for (const k of A) (t.item_var[k] || []).forEach((j) => C.add(j));
+    const q = {};
+    for (const s of t.slots) {
+      let j = s.entries.filter((e, i) => s.selectors[i].some((u) => A.has(u)));
+      if (!j.length && s.required && s.entries.length) j = [s.entries[slotDefault(s)]];
+      q[s.slot] = j; j.forEach(addSets);
+    }
+    for (const s of t.slots) {
+      let j = q[s.slot];
+      for (const r of [...s.rules].sort((a, b) => b.prio - a.prio)) {
+        const outs = r.outs.map((o) => s.entries[o]).filter((o) => o !== undefined);
+        const all = r.conds.every((c) => C.has(c)), any = r.conds.some((c) => C.has(c));
+        if (r.kind === 1 && r.prio >= 0 && all) {
+          const sel = outs.filter((e) => s.selectors[s.entries.indexOf(e)].some((x) => A.has(x)));
+          const add = sel.length ? sel : outs;
+          const replaced = j.filter((e) => t.entries[e].sets.some((x) => r.conds.includes(x)));
+          const repItems = new Set(replaced.map((e) => t.entries[e].item));
+          const ruleOuts = new Set(s.rules.flatMap((rr) => rr.outs.map((o) => s.entries[o])));
+          j = j.filter((e) => !replaced.includes(e) && !add.includes(e) && repItems.has(t.entries[e].item) && t.entries[e].sets.length && !ruleOuts.has(e)).concat(add);
+          j.forEach(addSets);
+        } else if (r.kind === 1 && r.prio < 0 && all) j = j.filter((e) => !outs.includes(e));
+        else if (r.kind === 0 && any) j = j.filter((e) => !outs.includes(e));
+        else if (r.kind === 2 && !any) j = j.filter((e) => !outs.includes(e));
+      }
+      q[s.slot] = j;
+    }
+    return { ents: Object.values(q).flat(), act: C, eq: A };
+  }
+
+  // Bone matrices for this combination of parts (e.g. barrel length moves the muzzle bone).
+  pose(ents, items) {
+    const t = this.t, entItems = new Set(ents.map((e) => t.entries[e].item));
+    const local = t.bones.map((b) => (b.md_local ? compose(b.md_local[0], b.md_local[1]) : new THREE.Matrix4().fromArray(b.bind_local)));
+    const over = {};
+    for (const e of ents) {
+      const en = t.entries[e];
+      if (!en.posesets.length) continue;
+      let ps = 0;
+      if (en.conds.length && !(en.conds.length === 1 && en.conds[0][0] === null)) {
+        ps = null;
+        for (const [it, idx] of en.conds) if (it && entItems.has(it)) { ps = idx; break; }
+        if (ps === null) for (const [it, idx] of en.conds) if (it && items.has(it)) { ps = idx; break; }
+        if (ps === null) { const d = en.conds.find((c) => c[0] === null); ps = d ? d[1] : 0; }
+      }
+      for (const [bone, p, q] of en.posesets[ps] || []) over[bone] = compose(p, q);
+    }
+    for (const e of ents) {
+      const at = t.entries[e].attach;
+      if (at && at.mode === "bone" && !(at.bone in over)) over[at.bone] = new THREE.Matrix4().fromArray(at.m);
+    }
+    for (const b in over) local[b] = over[b].clone().multiply(local[b]);
+    const model = [];
+    for (let i = 0; i < t.bones.length; i++) {
+      const p = t.bones[i].parent;
+      model[i] = p >= 0 ? model[p].clone().multiply(local[i]) : local[i].clone();
+    }
+    const skinM = model.map((m, i) => m.clone().multiply(this.inv[i]));
+    skinM.model = model;
+    return skinM;
+  }
+
+  hiddenMeshes(entry, act) {
+    const hide = new Set(), opt = {};
+    for (const r of entry.mesh_rules) {
+      if (r.kind === 1 && r.prio >= 0 && !r.conds.every((c) => this.reachable.has(c))) continue;
+      const any = r.conds.some((c) => act.has(c)), all = r.conds.every((c) => act.has(c));
+      if (r.kind === 1 && r.prio >= 0) { r.meshes.forEach((m) => { opt[m] = opt[m] || all; }); continue; }
+      if ((r.kind === 0 && any) || (r.kind === 1 && all) || (r.kind === 2 && !any)) r.meshes.forEach((m) => hide.add(m));
+    }
+    for (const m in opt) if (!opt[m]) hide.add(+m);
+    return hide;
+  }
+
+  // Bake the rigid per-vertex bone transform into a fresh geometry.
+  bake(g, pose) {
+    const out = new THREE.BufferGeometry(), a = g.attributes, n = a.position.count;
+    const pos = new Float32Array(n * 3), nor = a.normal ? new Float32Array(n * 3) : null, tan = a.tangent ? new Float32Array(n * 4) : null;
+    const M = pose.map((m) => m.elements);
+    for (let i = 0; i < n; i++) {
+      const e = M[a._bone.getX(i) | 0];
+      const x = a.position.getX(i), y = a.position.getY(i), z = a.position.getZ(i);
+      pos[3 * i] = e[0] * x + e[4] * y + e[8] * z + e[12];
+      pos[3 * i + 1] = e[1] * x + e[5] * y + e[9] * z + e[13];
+      pos[3 * i + 2] = e[2] * x + e[6] * y + e[10] * z + e[14];
+      if (nor) {
+        const u = a.normal.getX(i), v = a.normal.getY(i), w = a.normal.getZ(i);
+        nor[3 * i] = e[0] * u + e[4] * v + e[8] * w; nor[3 * i + 1] = e[1] * u + e[5] * v + e[9] * w; nor[3 * i + 2] = e[2] * u + e[6] * v + e[10] * w;
+      }
+      if (tan) {
+        const u = a.tangent.getX(i), v = a.tangent.getY(i), w = a.tangent.getZ(i);
+        tan[4 * i] = e[0] * u + e[4] * v + e[8] * w; tan[4 * i + 1] = e[1] * u + e[5] * v + e[9] * w; tan[4 * i + 2] = e[2] * u + e[6] * v + e[10] * w; tan[4 * i + 3] = a.tangent.getW(i);
+      }
+    }
+    out.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+    nor && out.setAttribute("normal", new THREE.BufferAttribute(nor, 3));
+    tan && out.setAttribute("tangent", new THREE.BufferAttribute(tan, 4));
+    a.uv && out.setAttribute("uv", a.uv);
+    out.setAttribute("camoUv", a.uv1 || a.uv || new THREE.BufferAttribute(new Float32Array(n * 2), 2));
+    out.setAttribute("_color", a._color || (() => { const c = new Float32Array(n * 4); for (let i = 3; i < n * 4; i += 4) c[i] = 1; return new THREE.BufferAttribute(c, 4); })());
+    out.setAttribute("_bone", a._bone);
+    out.setIndex(g.index);
+    out.computeBoundingSphere();
+    return out;
+  }
+
+  hardware(id, spoId) {
+    const ck = id + "|" + (spoId || "");
+    if (this.mats.has(ck)) return this.mats.get(ck);
+    const t = this.t, md = t.materials[id], spo = spoId ? t.spo[spoId] : null;
+    const par = Object.assign({}, md.par, spo ? spo.par : {});
+    const tx = Object.assign({}, md.tex, spo ? spo.tex : {});
+    const cs = this.tex(tx.cs, true), nmt = this.tex(tx.nmt, false) || WHITE;
+    const wo = tx.wo ? this.tex(tx.wo, false) : null;
+    const camo = tx.camo ? this.tex(tx.camo, true, true) : BLACK;
+    const mat = new THREE.MeshStandardMaterial({ map: cs || WHITE, normalMap: nmt, aoMap: wo, metalness: 1, roughness: 1 });
+    mat.normalScale.set(1, -1);
+    if (md.cutout) { mat.alphaTest = 0.08; mat.side = THREE.DoubleSide; }
+    const U = Object.assign(paintUniforms(par), { nmtMap: { value: nmt }, woMap: { value: wo || BLACK }, camoMap: { value: camo }, uTime, uGlow });
+    let det = null;
+    const dsel = par["817690a6"];
+    if (dsel !== undefined) {
+      const v = Array.isArray(dsel) ? dsel[0] : dsel, i = v >= 1 && v <= 4 ? v : 0;
+      if (i !== 4 && t.detail[i]) {
+        const tile = par["416d0268"], s = par["62ea8084"];
+        det = { map: this.tex(t.detail[i], false, true), tile: Array.isArray(tile) ? tile[0] : tile || 4, uv1s: Array.isArray(s) ? s : [1, 1] };
+      }
+    }
+    U.detMap = { value: det ? det.map : WHITE };
+    U.detOn = { value: det ? 1 : 0 };
+    U.detTile = { value: det ? det.tile : 1 };
+    U.detUv1s = { value: new THREE.Vector2(...(det ? det.uv1s : [1, 1])) };
+    mat.userData.uniforms = U;
+    const cut = !!md.cutout;
+    mat.onBeforeCompile = (sh) => {
+      Object.assign(sh.uniforms, U);
+      sh.vertexShader = "attribute vec2 camoUv;\nattribute vec4 _color;\nvarying vec2 vUv1;\nvarying vec4 vPaint;\n" +
+        sh.vertexShader.replace("#include <uv_vertex>", "#include <uv_vertex>\n vUv1 = camoUv; vPaint = _color;");
+      sh.fragmentShader = HW_DECL + sh.fragmentShader
+        .replace("#include <map_fragment>", `#include <map_fragment>${HW_MAP}\n  diffuseColor.a = ${cut ? "sampledDiffuseColor.a" : "1.0"};`)
+        .replace("#include <roughnessmap_fragment>", "float roughnessFactor = clamp(1.0 - gSmooth, 0.04, 1.0);")
+        .replace("#include <metalnessmap_fragment>", "float metalnessFactor = gMetal;")
+        .replace("#include <normal_fragment_maps>", THREE.ShaderChunk.normal_fragment_maps.replace(
+          "vec3 mapN = texture2D( normalMap, vNormalMapUv ).xyz * 2.0 - 1.0;",
+          "vec3 mapN = vec3(gNmt.rg * 2.0 - 1.0, 0.0); if (detOn > 0.5) mapN.xy += gDet.xy * 2.0 - 1.0; mapN.z = sqrt(max(0.0, 1.0 - dot(mapN.xy, mapN.xy)));"))
+        .replace("#include <emissivemap_fragment>", HW_EMISSIVE)
+        .replace("#include <aomap_fragment>", THREE.ShaderChunk.aomap_fragment.replace("texture2D( aoMap, vAoMapUv ).r", "texture2D( aoMap, vAoMapUv ).a"));
+    };
+    mat.customProgramCacheKey = () => "hw" + (cut ? 1 : 0) + (wo ? 1 : 0);
+    mat.envMapIntensity = ENV_INTENSITY;
+    this.mats.set(ck, mat);
+    return mat;
+  }
+
+  glass(scope) {
+    const ck = "glass" + scope;
+    if (this.mats.has(ck)) return this.mats.get(ck);
+    const m = scope
+      ? new THREE.MeshPhysicalMaterial({ color: 329739, roughness: 0.04, metalness: 0, transparent: true, opacity: 0.94, clearcoat: 1, clearcoatRoughness: 0.03 })
+      : new THREE.MeshPhysicalMaterial({ color: 2241348, roughness: 0.05, metalness: 0, transparent: true, opacity: 0.2, depthWrite: false });
+    m.envMapIntensity = ENV_INTENSITY;
+    this.mats.set(ck, m);
+    return m;
+  }
+
+  decal(id) {
+    const ck = "decal" + id;
+    if (this.mats.has(ck)) return this.mats.get(ck);
+    const md = this.t.materials[id], E = md.par;
+    const col = pick(E, "ae6b15a0", [1, 1, 1]), useCol = pick(E, "42fab1f3", 1), useAlpha = pick(E, "c77a9f81", 1);
+    const metM = pick(E, "efde0d28", 0), rouM = pick(E, "84bcc8df", 0), rouZ = pick(E, "b13cecf1", 0), sm = pick(E, "ce030169", 0.5);
+    const ca = this.tex(md.tex.ca, true), nms = md.tex.nms ? this.tex(md.tex.nms, false) : BLACK;
+    const m = new THREE.MeshStandardMaterial({
+      color: new THREE.Color(col[0], col[1], col[2]), map: useCol || useAlpha ? ca : null, transparent: true, depthWrite: false,
+      polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
+      metalness: pick(E, "82625c13", 0), roughness: 1 - sm, opacity: pick(E, "61d688ee", 1),
+    });
+    m.onBeforeCompile = (sh) => {
+      sh.uniforms.nmsMap = { value: nms };
+      sh.fragmentShader = sh.fragmentShader
+        .replace("#include <common>", "#include <common>\nuniform sampler2D nmsMap;")
+        .replace("#include <map_fragment>", useCol ? "#include <map_fragment>" : "#ifdef USE_MAP\n diffuseColor.a *= texture2D(map, vMapUv).a;\n#endif")
+        .replace("#include <metalnessmap_fragment>", `#include <metalnessmap_fragment>
+#ifdef USE_MAP
+  vec4 dN = texture2D(nmsMap, vMapUv);
+  ${metM ? "metalnessFactor *= dN.z;" : ""}
+  ${rouM ? `roughnessFactor = 1.0 - ${(+sm).toFixed(4)} * ${rouZ ? "dN.z" : "dN.w"};` : ""}
+#endif`);
+    };
+    m.customProgramCacheKey = () => "decal" + useCol + metM + rouM + rouZ + sm;
+    m.envMapIntensity = ENV_INTENSITY;
+    this.mats.set(ck, m);
+    return m;
+  }
+
+  // Projected optic reticle (signed-distance texture drawn on the lens).
+  reticle(geo, id, pose) {
+    const md = this.t.materials[id];
+    if (!md || !md.tex.sdf) return null;
+    const E = md.par, bone = geo.attributes._bone.getX(0) | 0, M = pose[bone];
+    const c = pick(E, "3d7d8531", [0, 0, 100]);
+    const p = new THREE.Vector3(c[0], c[1], c[2]).applyMatrix4(M), e = M.elements;
+    const col = pick(E, "c8d3f804", [1, 0, 0]), thr = pick(E, "9b21388d", 0.5), size = pick(E, "d22335f5", 3);
+    const mat = new THREE.ShaderMaterial({
+      uniforms: {
+        retMap: { value: this.tex(md.tex.sdf, false) }, uP: { value: p },
+        uR: { value: new THREE.Vector3(e[0], e[1], e[2]) }, uU: { value: new THREE.Vector3(e[4], e[5], e[6]) }, uN: { value: new THREE.Vector3(e[8], e[9], e[10]) },
+        uSize: { value: size }, uThr: { value: Math.max(0, Math.min(1, thr - 0.03)) }, uCol: { value: new THREE.Color(col[0], col[1], col[2]) },
+      },
+      vertexShader: `varying vec3 vW; varying vec3 vP; varying vec3 vR; varying vec3 vU; varying vec3 vN; uniform vec3 uP, uR, uU, uN;
+        void main(){ vec4 w=modelMatrix*vec4(position,1.0); vW=w.xyz; vP=(modelMatrix*vec4(uP,1.0)).xyz;
+          vR=mat3(modelMatrix)*uR; vU=mat3(modelMatrix)*uU; vN=normalize(mat3(modelMatrix)*uN); gl_Position=projectionMatrix*viewMatrix*w; }`,
+      fragmentShader: `uniform sampler2D retMap; uniform float uSize, uThr; uniform vec3 uCol; varying vec3 vW; varying vec3 vP; varying vec3 vR; varying vec3 vU; varying vec3 vN;
+        void main(){ vec3 dir=normalize(vW-cameraPosition); float dn=dot(dir,vN); if(dn<=1e-4) discard;
+          float t=dot(vP-cameraPosition,vN)/dn; vec3 h=cameraPosition+t*dir-vP;
+          vec2 uv=0.5-vec2(dot(h,vR)/dot(vR,vR), dot(h,vU)/dot(vU,vU))/uSize;
+          if(any(lessThan(uv,vec2(0.0)))||any(greaterThan(uv,vec2(1.0)))) discard;
+          float g=texture2D(retMap,uv).g; float fw=max(fwidth(g),1e-3); float m=smoothstep(uThr-fw,uThr+fw,g); if(m<=0.0) discard;
+          gl_FragColor=vec4(uCol*m,1.0);
+          #include <colorspace_fragment>
+        }`,
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, toneMapped: false,
+    });
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.renderOrder = 10;
+    return mesh;
+  }
+
+  // Map a build's friendly attachment list to slot picks; report anything unknown.
+  picksFor(skin, attachments, keepDefaults) {
+    const t = this.t, picks = {}, shown = [], bad = [];
+    const slots = new Set(Object.values(t.attachments).map((a) => a.slot));
+    if (!keepDefaults) {
+      for (const s of slots) picks[s] = null;
+      // Keep cosmetic-only parts that come with the skin and aren't player choices.
+      for (const k of skin.attachments) { const a = t.attachments[k]; if (a && a.in_equipment !== "1") delete picks[a.slot]; }
+    }
+    for (const [rawSlot, val] of Object.entries(attachments || {})) {
+      const slot = SLOT_ALIASES[norm(rawSlot)] || norm(rawSlot);
+      const sc = "sc_" + slot, label = SLOT_LABELS[slot] || rawSlot;
+      if (val === null || val === "" || val === undefined) { picks[sc] = null; continue; }
+      const v = String(val).toLowerCase();
+      let id = t.attachments[v] && t.attachments[v].slot === sc ? v : null;
+      if (!id) {
+        const cands = Object.entries(t.attachments).filter(([, a]) => a.slot === sc && norm(a.name_en) === norm(val));
+        cands.sort((x, y) => (y[1].in_equipment === "1") - (x[1].in_equipment === "1"));
+        id = cands[0] ? cands[0][0] : null;
+      }
+      if (!id) {
+        bad.push({ slot, label, val });
+        const valid = Object.values(t.attachments).filter((a) => a.slot === sc && a.in_equipment === "1").map((a) => a.name_en.trim());
+        console.warn(`[${this.meta.en}] no ${slot} called "${val}". ${valid.length ? "Valid: " + valid.join(" | ") : "This weapon has no " + slot + " slot."}`);
+        continue;
+      }
+      picks[sc] = id;
+      shown.push({ slot, label, name: (t.attachments[id].name_en || id).trim() });
+    }
+    return { picks, shown, bad };
+  }
+}
+
+const kitCache = new Map();
+async function getKit(weapon) {
+  const man = await getManifest();
+  const w = man.weapons.find((x) => x.key === String(weapon).toLowerCase())
+    || man.weapons.find((x) => norm(x.en) === norm(weapon) || norm(x.cn) === norm(weapon));
+  if (!w) throw new Error(`Unknown weapon "${weapon}"`);
+  if (!kitCache.has(w.key)) kitCache.set(w.key, getJSON(CDN + w.file).then((d) => new WeaponKit(w.key, w, d)));
+  return kitCache.get(w.key);
+}
+
+async function assemble(kit, skin, picks) {
+  const t = kit.t;
+  const { ents, act, eq } = kit.resolve(skin, picks);
+  const items = new Set([...eq, ...ents.map((e) => t.entries[e].item)]);
+  const pose = kit.pose(ents, items);
+  const jobs = [];
+  for (const e of ents) {
+    const en = t.entries[e], hide = kit.hiddenMeshes(en, act);
+    en.meshes.forEach((m, i) => { if (!hide.has(i)) jobs.push([en, m, loadGeo(CDN + t.geo[m.geo])]); });
+  }
+  const geos = await Promise.all(jobs.map((j) => j[2].catch(() => [])));
+  const group = new THREE.Group();
+  jobs.forEach(([en, m], ji) => {
+    const spo = (skin.spo[en.slot] || [])[0];
+    geos[ji].forEach((g, gi) => {
+      const mid = m.mats[gi];
+      if (!mid || mid === "hidden") return;
+      const md = t.materials[mid];
+      if (!md) return;
+      const bg = kit.bake(g, pose);
+      if (en.attach && en.attach.mode === "mesh")
+        bg.applyMatrix4(pose.model[en.attach.bone].clone().multiply(new THREE.Matrix4().fromArray(en.attach.m)));
+      const mat = md.kind === "hardware" ? kit.hardware(mid, spo) : md.kind === "decal" ? kit.decal(mid) : kit.glass(m.scope && md.kind !== "emitter");
+      const mesh = new THREE.Mesh(bg, mat);
+      mesh.userData.item = en.item;
+      group.add(mesh);
+      if (md.kind === "lens") { const r = kit.reticle(bg, mid, pose); r && group.add(r); }
+    });
+  });
+  const texs = new Set();
+  group.traverse((o) => {
+    if (!o.isMesh) return;
+    const m = o.material;
+    [m.map, m.normalMap, m.aoMap].forEach((x) => x && texs.add(x));
+    Object.values(m.userData.uniforms || m.uniforms || {}).forEach((u) => u && u.value && u.value.isTexture && texs.add(u.value));
+  });
+  await Promise.all([...texs].map((x) => x.userData.ready || Promise.resolve()));
+  return { group, textures: texs };
+}
+
+// --------------------------------------------------------------- panels ----
+const holder = new THREE.Group();
+scene.add(holder);
+const panels = [];
+const START_DIR = new THREE.Vector3(1.15, 0.28, 0.35).normalize();
+
+function frameObject(p) {
+  const box = new THREE.Box3().setFromObject(p.group);
+  if (box.isEmpty()) return;
+  const cam = p.camera, ctr = box.getCenter(new THREE.Vector3());
+  const dir = cam.position.clone().sub(p.controls.target);
+  if (dir.lengthSq() < 1e-9 || p.resetDir) dir.copy(START_DIR);
+  dir.normalize();
+  p.controls.target.copy(ctr);
+  const corners = [];
+  for (let i = 0; i < 8; i++) corners.push(new THREE.Vector3(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z));
+  let d = box.getSize(new THREE.Vector3()).length() * 1.5;
+  for (let n = 0; n < 4; n++) {
+    cam.position.copy(ctr).addScaledVector(dir, d); cam.lookAt(ctr); cam.updateMatrixWorld();
+    let k = 0;
+    corners.forEach((c) => { const v = c.clone().project(cam); k = Math.max(k, Math.abs(v.x) / 0.88, Math.abs(v.y) / 0.82); });
+    if (!k) break;
+    d *= k;
+  }
+  cam.position.copy(ctr).addScaledVector(dir, d);
+  p.controls.update();
+}
+
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+
+function setStatus(p, html, isErr) {
+  p.status.className = "status" + (isErr ? " err" : "");
+  p.status.innerHTML = html;
+  p.status.hidden = !html;
+}
+
+function makePanel(build, i) {
+  const card = el("article", "card");
+  const view = el("div", "view");
+  const status = el("div", "status");
+  view.append(el("span", "rank", String(i + 1).padStart(2, "0")), status, el("span", "hint", "Drag to rotate · double-click to reset"));
+  const meta = el("div", "meta");
+  const wpn = el("div", "wpn", build.weapon);
+  const h2 = el("h2", null, build.title || build.weapon);
+  meta.append(wpn, h2);
+  if (build.notes) meta.append(el("p", "notes", build.notes));
+  const dl = el("dl", "loadout");
+  meta.append(dl);
+  card.append(view, meta);
+  document.getElementById("list").append(card);
+
+  const camera = new THREE.PerspectiveCamera(30, 2, 0.01, 50);
+  camera.position.copy(START_DIR);
+  const controls = new OrbitControls(camera, view);
+  Object.assign(controls, { enableDamping: true, enableZoom: false, enablePan: false, autoRotate: !!PAGE.autoRotate, autoRotateSpeed: 1.2 });
+  const p = { build, card, view, status, wpn, dl, camera, controls, group: null, touched: false, loading: false };
+  controls.addEventListener("start", () => { p.touched = true; controls.autoRotate = false; });
+  view.addEventListener("dblclick", () => { if (!p.group) return; p.touched = false; p.resetDir = true; frameObject(p); p.resetDir = false; controls.autoRotate = !!PAGE.autoRotate; });
+  setStatus(p, '<div><div class="spin"></div>Loading…</div>');
+  panels.push(p);
+  return p;
+}
+
+async function loadPanel(p) {
+  if (p.loading) return;
+  p.loading = true;
+  const b = p.build;
+  try {
+    const kit = await getKit(b.weapon);
+    const t = kit.t;
+    const skin = t.skins.find((s) => s.sid === (b.skin || "factory")) || t.skins[0];
+    if (b.skin && skin.sid !== b.skin) console.warn(`[${kit.meta.en}] no skin "${b.skin}". Available: ${t.skins.map((s) => s.sid).join(", ")}`);
+    const cls = kit.weaponClass();
+    p.wpn.textContent = (cls ? cls + " · " : "") + kit.meta.en;
+    const { picks, shown, bad } = kit.picksFor(skin, b.attachments, !!b.keepSkinDefaults);
+    const order = Object.keys(SLOT_LABELS);
+    const rows = [...shown.map((s) => ({ ...s, ok: true })), ...bad.map((s) => ({ ...s, name: s.val + " (not found)", ok: false }))]
+      .sort((x, y) => order.indexOf(x.slot) - order.indexOf(y.slot));
+    // English skin name typed in the editor; skins without one aren't labelled.
+    const skinLabel = skin.sid !== "factory" && SKIN_NAMES[`${kit.key}/${skin.sid}`];
+    if (skinLabel) rows.unshift({ label: "Skin", name: skinLabel, ok: true });
+    p.dl.replaceChildren(...rows.map((r) => {
+      const d = el("div", r.ok ? "" : "bad");
+      const dd = el("dd", null, r.name); dd.title = r.name;
+      d.append(el("dt", null, r.label), dd);
+      return d;
+    }));
+    const { group, textures } = await assemble(kit, skin, picks);
+    holder.add(group);
+    group.visible = false;
+    p.group = group;
+    p.resetDir = true; frameObject(p); p.resetDir = false;
+    setStatus(p, "");
+    textures.forEach(upgradeTex);
+  } catch (e) {
+    console.error(e);
+    setStatus(p, "Couldn't load this build.<br>" + String(e.message || e).replace(/[<>&]/g, ""), true);
+  }
+}
+
+// ------------------------------------------------------------- startup ----
+document.getElementById("kicker").textContent = PAGE.kicker || "";
+document.getElementById("title").textContent = PAGE.title || "Best Builds";
+document.title = PAGE.title || "Best Builds";
+document.getElementById("subtitle").textContent = PAGE.subtitle || "";
+
+async function start() {
+  let BUILDS = [];
+  try {
+    const r = await fetch("builds.json", { cache: "no-store" });
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    const store = await r.json();
+    BUILDS = store.builds || [];
+    SKIN_NAMES = (store.settings && store.settings.skinNames) || {};
+    // Accent colour chosen in the loadouts editor (kicker text, rank numbers, highlights).
+    const accent = store.settings && store.settings.accent;
+    if (/^#[0-9a-f]{6}$/i.test(accent || "")) document.documentElement.style.setProperty("--accent", accent);
+  } catch (e) {
+    document.documentElement.classList.remove("accent-pending");
+    document.getElementById("list").append(el("p", "notes", "Couldn't load builds.json (" + e.message + ")."));
+    return;
+  }
+  document.documentElement.classList.remove("accent-pending");
+  if (!BUILDS.length) document.getElementById("list").append(el("p", "notes", "No builds yet."));
+  BUILDS.forEach(makePanel);
+
+  // Load each build as it nears the viewport.
+  const io = new IntersectionObserver((ents) => ents.forEach((e) => {
+    if (!e.isIntersecting) return;
+    const p = panels.find((x) => x.view === e.target);
+    io.unobserve(e.target);
+    p && loadPanel(p);
+  }), { rootMargin: "400px 0px" });
+  panels.forEach((p) => io.observe(p.view));
+
+  // Keep framing right when a panel changes shape (unless the viewer has rotated it).
+  const ro = new ResizeObserver((ents) => ents.forEach((e) => {
+    const p = panels.find((x) => x.view === e.target);
+    if (p && p.group && !p.touched) frameObject(p);
+  }));
+  panels.forEach((p) => ro.observe(p.view));
+}
+
+let last = performance.now();
+function frame(now) {
+  requestAnimationFrame(frame);
+  uTime.value += (now - last) / 1000; last = now;
+  const w = canvas.clientWidth, h = canvas.clientHeight;
+  if (canvas.width !== Math.floor(w * renderer.getPixelRatio()) || canvas.height !== Math.floor(h * renderer.getPixelRatio())) renderer.setSize(w, h, false);
+  renderer.setScissorTest(false);
+  renderer.clear();
+  renderer.setScissorTest(true);
+  for (const p of panels) {
+    if (!p.group) continue;
+    const r = p.view.getBoundingClientRect();
+    if (r.bottom < 0 || r.top > h || r.right < 0 || r.left > w || r.width < 2 || r.height < 2) continue;
+    p.controls.update();
+    p.camera.aspect = r.width / r.height;
+    p.camera.updateProjectionMatrix();
+    holder.children.forEach((g) => (g.visible = g === p.group));
+    const bottom = h - r.bottom;
+    renderer.setViewport(r.left, bottom, r.width, r.height);
+    renderer.setScissor(r.left, bottom, r.width, r.height);
+    renderer.render(scene, p.camera);
+  }
+}
+
+start();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

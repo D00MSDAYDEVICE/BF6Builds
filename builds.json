@@ -1,0 +1,93 @@
+{
+  "settings": {
+    "accent": "#a683d5"
+  },
+  "builds": [
+    {
+      "title": "SOR No Recoil",
+      "weapon": "SOR-556 Mk2",
+      "notes": "This has next to no recoil. You can change out the 18\" barrel to the factory for a little more hit fire accuracy but the 18 will give you max range.",
+      "attachments": {
+        "sight": "3VZR 1.75x",
+        "muzzle": "Standard Suppressor",
+        "barrel": "18\" US-LB",
+        "bottomrail": "Alloy Vertical",
+        "magazine": "40rnd Magazine"
+      }
+    },
+    {
+      "title": "Brod 3 Close Range",
+      "weapon": "BROD 3",
+      "notes": "Select your sight of choice up to 10 points.",
+      "attachments": {
+        "sight": "1p87 1.50x",
+        "muzzle": "Flash Hider",
+        "barrel": "7\" Compact",
+        "toprail": "50 mW Violet",
+        "bottomrail": "6H64 Vertical",
+        "magazine": "30rnd Magazine",
+        "ammo": "Polymer Case",
+        "ergonomic": "Aftermarket Buffer"
+      }
+    },
+    {
+      "title": "M4A1 ADS Build",
+      "weapon": "M4A1",
+      "notes": "Optical choice up to 10 points.\n\nDamage: 26\nRate of Fire: 900\nMag: 20\nReload: 2.200S\nMuzzle Velocity: 472M/S\nADS: 133MS\nHeadshot Multipler: x1.40",
+      "attachments": {
+        "sight": "1p87 1.50x",
+        "muzzle": "Flash Hider",
+        "barrel": "11.5\" Commando",
+        "toprail": "5 mW Green",
+        "rightrail": "Flashlight",
+        "bottomrail": "Slim Handstop",
+        "magazine": "20rnd Magazine",
+        "ergonomic": "Aftermarket Buffer"
+      }
+    },
+    {
+      "title": "RPK-75M Laser",
+      "weapon": "RPK-74M",
+      "notes": "Long barrel and fast mag for sustained mid-range lanes.",
+      "attachments": {
+        "sight": "LDS 4.50x",
+        "muzzle": "Double-port Brake",
+        "barrel": "590mm Factory",
+        "toprail": "5 mW Red",
+        "bottomrail": "Folding Stubby",
+        "magazine": "45rnd Fast Mag",
+        "ammo": "Synthetic Tip"
+      }
+    },
+    {
+      "title": "The OP  Interdictor",
+      "weapon": "Interdictor",
+      "notes": "32\" barrel and an 8x optic for holding long sight lines.",
+      "attachments": {
+        "sight": "LERT 8.00x",
+        "secondarysight": "Anti-Glare Coating",
+        "muzzle": "Flash Hider",
+        "barrel": "32\" Custom",
+        "toprail": "120 mW Blue",
+        "bottomrail": "Slim Angled",
+        "magazine": "3rnd Magazine",
+        "ammo": "Match Grade",
+        "ergonomic": "Improved Mag Catch"
+      }
+    },
+    {
+      "title": "Close-quarters SMG",
+      "weapon": "PW7A2",
+      "notes": "Hip-fire focused: taclight, CQB suppressor and a fast 30-round mag.",
+      "attachments": {
+        "sight": "TH-RDS 1.00x",
+        "muzzle": "CQB Suppressor",
+        "barrel": "180mm Prototype",
+        "bottomrail": "Rubberized Vertical",
+        "magazine": "30rnd Fast Mag",
+        "leftrail": "Taclight - Hip",
+        "ammo": "Hollow Point"
+      }
+    }
+  ]
+}
