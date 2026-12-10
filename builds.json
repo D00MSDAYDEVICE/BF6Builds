@@ -31,6 +31,21 @@
       }
     },
     {
+      "title": "GaGOD's NSW4 Build",
+      "weapon": "NSW4",
+      "attachments": {
+        "sight": "Mini Flex 1.00x",
+        "muzzle": "Compensator",
+        "barrel": "12.5\" Extended",
+        "toprail": "50 mW Violet",
+        "rightrail": "Taclight - Aimed",
+        "bottomrail": "Slim Angled",
+        "magazine": "36rnd Magazine",
+        "ammo": "Supersonic FMJ",
+        "ergonomic": "Aftermarket Buffer"
+      }
+    },
+    {
       "title": "Classic M4A1",
       "weapon": "M4A1",
       "attachments": {
@@ -117,28 +132,41 @@
     {
       "title": "NVO",
       "weapon": "NVO-228E",
+      "notes": "Neon PWA YouTube Dec 3",
       "attachments": {
         "sight": "Mini Flex 1.00x",
+        "ergonomic": "Aftermarket Buffer",
         "muzzle": "Hybrid Suppressor (L)",
         "barrel": "409mm Cryogenic",
-        "bottomrail": "Ribbed Vertical",
-        "magazine": "30rnd Magazine",
-        "ergonomic": "Aftermarket Buffer"
+        "bottomrail": "6H64 Vertical",
+        "magazine": "30rnd Magazine"
       }
     },
     {
-      "title": "GaGOD's NSW4 Build",
-      "weapon": "NSW4",
+      "title": "M417A2 Carbine",
+      "weapon": "M417 A2",
+      "notes": "Neon PWA YouTube Dec 3",
       "attachments": {
         "sight": "Mini Flex 1.00x",
-        "muzzle": "Compensator",
-        "barrel": "12.5\" Extended",
-        "toprail": "50 mW Violet",
-        "rightrail": "Taclight - Aimed",
-        "bottomrail": "Slim Angled",
-        "magazine": "36rnd Magazine",
-        "ammo": "Supersonic FMJ",
-        "ergonomic": "Aftermarket Buffer"
+        "ergonomic": "Aftermarket Buffer",
+        "muzzle": "Hybrid Suppressor (L)",
+        "barrel": "16.5\" Rifle",
+        "bottomrail": "6H64 Vertical",
+        "magazine": "25rnd Magazine"
+      }
+    },
+    {
+      "title": "SG553R",
+      "weapon": "SG 553R",
+      "notes": "Neon PWA YouTube Dec 3",
+      "attachments": {
+        "rightrail": "5 mW Green",
+        "sight": "Mini Flex 1.00x",
+        "ergonomic": "Aftermarket Buffer",
+        "muzzle": "Hybrid Suppressor (L)",
+        "barrel": "303mm LB",
+        "bottomrail": "Full Angled",
+        "magazine": "30rnd Fast Mag"
       }
     }
   ]
