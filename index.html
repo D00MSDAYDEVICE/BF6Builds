@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" class="accent-pending">
+<html lang="en" class="accent-pending" data-theme="dark"><!-- always dark: the page background is designed for it -->
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -25,6 +25,7 @@
     }
   }
   * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
   html, body { margin: 0; }
   body {
     background: var(--bg); color: var(--text);
@@ -39,17 +40,27 @@
   #gl-wrap { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 2; }
   #gl { position: absolute; top: 0; left: 0; width: 100%; height: 100vh; display: block; will-change: transform; }
 
-  header.page { max-width: 1280px; margin: 0 auto; padding: 48px 16px 24px; }
-  .accent-pending header.page .kicker { opacity: 0; }   /* avoid a flash of the default colour before builds.json loads */
-  header.page .kicker { transition: opacity .15s; color: var(--accent); font-weight: 700; letter-spacing: .14em; text-transform: uppercase; font-size: 12px; }
-  header.page h1 { margin: 6px 0 4px; font-size: clamp(28px, 4vw, 42px); line-height: 1.1; letter-spacing: -.01em; }
-  header.page p { margin: 0; color: var(--muted); max-width: 60ch; }
+  /* Page background: the two key-art images line up exactly, so they're layered and split on a
+     diagonal (purple left, yellow right), dimmed, and fixed while the panels scroll over them. */
+  .page-bg { position: fixed; inset: 0; z-index: -1; pointer-events: none; }
+  .page-bg i { position: absolute; inset: 0; background: url(img/bg-purple.webp) 75% 30% / cover no-repeat; }
+  .page-bg i + i { background-image: url(img/bg-yellow.webp); clip-path: polygon(64% 0, 100% 0, 100% 100%, 40% 100%); }
+  .page-bg::after { content: ""; position: absolute; inset: 0;
+                    background: linear-gradient(rgba(8,9,12,.25), rgba(8,9,12,.45) 35%, rgba(8,9,12,.6)); }
+
+  header.page { max-width: 1280px; margin: 0 auto; padding: clamp(64px, 11vw, 150px) 16px clamp(40px, 9.5vw, 130px); }
+  header.page .kicker { color: #ffd400; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; font-size: 12px; }
+  header.page h1 { margin: 6px 0 4px; font-size: clamp(38px, 5vw, 64px); line-height: 1.1; letter-spacing: -.01em;
+                   text-shadow: 0 2px 20px rgba(0,0,0,.6); }
+  header.page p { margin: 0; color: #e8e8ec; max-width: 60ch; }
 
   main { max-width: 1280px; margin: 0 auto; padding: 8px 16px 64px;
          display: grid; gap: 20px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 560px), 1fr)); }
 
-  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; display: flex; flex-direction: column; }
-  .view { position: relative; aspect-ratio: 16 / 8; cursor: grab; touch-action: none;
+  /* Slightly see-through panels, so the background shows through them. */
+  .card { background: rgba(21,24,29,.78); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+          border: 1px solid rgba(255,255,255,.08); border-radius: 10px; overflow: hidden; display: flex; flex-direction: column; }
+  .view { position: relative; aspect-ratio: 16 / 8; max-height: 460px; cursor: grab; touch-action: none;
           background: radial-gradient(120% 90% at 50% 40%, var(--view-a), var(--view-b)); }
   .view:active { cursor: grabbing; }
   .rank { position: absolute; top: 12px; left: 14px; z-index: 3; font-weight: 800; font-size: 13px; letter-spacing: .08em;
@@ -65,18 +76,31 @@
   .meta .wpn { color: var(--muted); font-size: 12px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; }
   .meta h2 { margin: 0; font-size: 20px; line-height: 1.25; }
   .meta .notes { margin: 0; color: var(--muted); }
-  .loadout { margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 6px; }
-  .loadout div { background: var(--panel-2); border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; min-width: 0; }
-  .loadout dt { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
-  .loadout dd { margin: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* margin-top:auto pushes the boxes to the bottom of the card, so they line up across a row
+     even when one build has a longer title or description than its neighbour. */
+  .loadout { margin: auto 0 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+  .loadout div.none dd { color: var(--muted); font-weight: 400; }
+  .loadout div.na { opacity: .4; }
+  .loadout div.na dd { color: var(--muted); font-weight: 400; }
+  @media (max-width: 760px) { .loadout { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .loadout div { background: rgba(30,34,42,.7); border: 1px solid var(--line); border-radius: 6px; padding: 5px 8px; min-width: 0; }
+  .loadout dt { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+  .loadout dd { margin: 0; font-weight: 600; font-size: 14px; }
+  .loadout dt, .loadout dd { white-space: nowrap; overflow: hidden; }
+  /* Text too long for its box slides to the end and back (pausing at each end) so it can be read. */
+  .loadout .slide { display: inline-block; }
+  .loadout .slide.go { animation: slide var(--dur, 4s) ease-in-out infinite alternate; }
+  @keyframes slide { 0%, 18% { transform: translateX(0); } 82%, 100% { transform: translateX(var(--shift)); } }
+  @media (prefers-reduced-motion: reduce) { .loadout .slide.go { animation: none; } }
   .loadout div.bad { border-color: var(--warn); }
   .loadout div.bad dd { color: var(--warn); }
 
-  footer.page { max-width: 1280px; margin: 0 auto; padding: 0 16px 40px; color: var(--muted); font-size: 12px; }
+  footer.page { max-width: 1280px; margin: 0 auto; padding: 0 16px 40px; color: #c9c9d1; font-size: 12px; }
   footer.page a { color: inherit; }
 </style>
 </head>
 <body>
+<div class="page-bg"><i></i><i></i></div>
 <div id="gl-wrap"><canvas id="gl"></canvas></div>
 
 <header class="page">
@@ -137,6 +161,15 @@ const SLOT_LABELS = {
   toprail: "Top rail", rightrail: "Right rail", leftrail: "Left rail", bottomrail: "Underbarrel",
   magazine: "Magazine", ammo: "Ammo", ergonomic: "Ergonomic",
 };
+// Same 2 rows of 5 as the loadouts editor:  Right rail · Top rail · Optic · Secondary optic · Ergonomic
+//                                           Muzzle · Barrel · Underbarrel · Magazine · Ammo
+// No weapon has all three rails, so Left rail takes the place of whichever of Right/Top rail is missing.
+function slotLayout(has) {
+  const railA = has.has("rightrail") || !has.has("leftrail") ? "rightrail" : "leftrail";
+  const railB = has.has("toprail") || !has.has("leftrail") || railA === "leftrail" ? "toprail" : "leftrail";
+  const layout = [railA, railB, "sight", "secondarysight", "ergonomic", "muzzle", "barrel", "bottomrail", "magazine", "ammo"];
+  return [...layout, ...[...has].filter((s) => !layout.includes(s))];
+}
 const SLOT_ALIASES = { optic: "sight", scope: "sight", underbarrel: "bottomrail", grip: "bottomrail", mag: "magazine" };
 const CLASS_LABELS = { ar: "Assault rifle", carbine: "Carbine", smg: "SMG", mg: "LMG", lmg: "LMG", dmr: "DMR",
   sniper: "Sniper rifle", sr: "Sniper rifle", boltaction: "Sniper rifle", shotgun: "Shotgun", sg: "Shotgun",
@@ -740,6 +773,21 @@ function frameObject(p) {
   p.controls.update();
 }
 
+// Make any attachment text that doesn't fit its box slide back and forth (see .slide in the CSS).
+function fitSlides(box) {
+  for (const s of box.querySelectorAll(".slide")) {
+    const over = s.offsetWidth - s.parentElement.clientWidth;
+    s.classList.toggle("go", over > 1);
+    if (over > 1) {
+      s.style.setProperty("--shift", `${-over}px`);
+      // ~25 px per second while moving (the moving part is 64% of each pass), at least 2.5 s per pass.
+      s.style.setProperty("--dur", `${Math.max(2.5, over / 25 / 0.64).toFixed(2)}s`);
+    }
+  }
+}
+const slideObserver = new ResizeObserver((entries) => entries.forEach((e) => fitSlides(e.target)));
+document.fonts && document.fonts.ready.then(() => document.querySelectorAll(".loadout").forEach(fitSlides));
+
 function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
 
 function setStatus(p, html, isErr) {
@@ -785,20 +833,27 @@ async function loadPanel(p) {
     const skin = t.skins.find((s) => s.sid === (b.skin || "factory")) || t.skins[0];
     if (b.skin && skin.sid !== b.skin) console.warn(`[${kit.meta.en}] no skin "${b.skin}". Available: ${t.skins.map((s) => s.sid).join(", ")}`);
     const cls = kit.weaponClass();
-    p.wpn.textContent = (cls ? cls + " · " : "") + kit.meta.en;
-    const { picks, shown, bad } = kit.picksFor(skin, b.attachments, !!b.keepSkinDefaults);
-    const order = Object.keys(SLOT_LABELS);
-    const rows = [...shown.map((s) => ({ ...s, ok: true })), ...bad.map((s) => ({ ...s, name: s.val + " (not found)", ok: false }))]
-      .sort((x, y) => order.indexOf(x.slot) - order.indexOf(y.slot));
     // English skin name typed in the editor; skins without one aren't labelled.
     const skinLabel = skin.sid !== "factory" && SKIN_NAMES[`${kit.key}/${skin.sid}`];
-    if (skinLabel) rows.unshift({ label: "Skin", name: skinLabel, ok: true });
-    p.dl.replaceChildren(...rows.map((r) => {
-      const d = el("div", r.ok ? "" : "bad");
-      const dd = el("dd", null, r.name); dd.title = r.name;
-      d.append(el("dt", null, r.label), dd);
+    p.wpn.textContent = (cls ? cls + " · " : "") + kit.meta.en + (skinLabel ? " · " + skinLabel : "");
+    const { picks, shown, bad } = kit.picksFor(skin, b.attachments, !!b.keepSkinDefaults);
+    // Every slot in a fixed 2×5 grid: the pick, "—" for none ("Standard" ammo), dimmed if the weapon lacks the slot.
+    const has = new Set(Object.values(t.attachments).filter((a) => a.in_equipment === "1").map((a) => a.slot.replace(/^sc_/, "")));
+    const bySlot = new Map([...shown.map((s) => [s.slot, { name: s.name, ok: true }]),
+                            ...bad.map((s) => [s.slot, { name: s.val + " (not found)", ok: false }])]);
+    p.dl.hidden = !has.size;
+    p.dl.replaceChildren(...slotLayout(has).map((slot) => {
+      const r = bySlot.get(slot);
+      const name = r ? r.name : !has.has(slot) ? "—" : slot === "ammo" ? "Standard" : "—";
+      const d = el("div", r && !r.ok ? "bad" : !has.has(slot) ? "na" : !r ? "none" : "");
+      const label = SLOT_LABELS[slot] || slot;
+      const dt = el("dt"), dd = el("dd");
+      dt.append(el("span", "slide", label));
+      dd.append(el("span", "slide", name)); dd.title = name;
+      d.append(dt, dd);
       return d;
     }));
+    slideObserver.observe(p.dl);   // measures the boxes now and whenever the panel changes width
     const { group, textures } = await assemble(kit, skin, picks);
     holder.add(group);
     group.visible = false;
@@ -826,7 +881,7 @@ async function start() {
     const store = await r.json();
     BUILDS = store.builds || [];
     SKIN_NAMES = (store.settings && store.settings.skinNames) || {};
-    // Accent colour chosen in the loadouts editor (kicker text, rank numbers, highlights).
+    // Accent colour chosen in the loadouts editor (rank numbers, loading spinner). The kicker stays yellow.
     const accent = store.settings && store.settings.accent;
     if (/^#[0-9a-f]{6}$/i.test(accent || "")) document.documentElement.style.setProperty("--accent", accent);
   } catch (e) {
