@@ -31,6 +31,19 @@
       }
     },
     {
+      "title": "Classic M4A1",
+      "weapon": "M4A1",
+      "attachments": {
+        "sight": "Mini Flex 1.00x",
+        "muzzle": "Hybrid Suppressor (L)",
+        "barrel": "11.5\" Commando",
+        "toprail": "50 mW Violet",
+        "bottomrail": "Ribbed Vertical",
+        "magazine": "30rnd Fast Mag",
+        "ergonomic": "Aftermarket Buffer"
+      }
+    },
+    {
       "title": "M4A1 ADS Build",
       "weapon": "M4A1",
       "notes": "Optical choice up to 10 points.\n\nDamage: 26\nRate of Fire: 900\nMag: 20\nReload: 2.200S\nMuzzle Velocity: 472M/S\nADS: 133MS\nHeadshot Multipler: x1.40",
@@ -87,6 +100,45 @@
         "magazine": "30rnd Fast Mag",
         "leftrail": "Taclight - Hip",
         "ammo": "Hollow Point"
+      }
+    },
+    {
+      "title": "Blooded Beak Kord",
+      "weapon": "KORD 6P67",
+      "attachments": {
+        "sight": "Mini Flex 1.00x",
+        "muzzle": "Long Suppressor",
+        "barrel": "415mm Cryogenic",
+        "bottomrail": "Slim Angled",
+        "magazine": "30rnd Fast Mag",
+        "ammo": "Polymer Case"
+      }
+    },
+    {
+      "title": "NVO",
+      "weapon": "NVO-228E",
+      "attachments": {
+        "sight": "Mini Flex 1.00x",
+        "muzzle": "Hybrid Suppressor (L)",
+        "barrel": "409mm Cryogenic",
+        "bottomrail": "Ribbed Vertical",
+        "magazine": "30rnd Magazine",
+        "ergonomic": "Aftermarket Buffer"
+      }
+    },
+    {
+      "title": "GaGOD's NSW4 Build",
+      "weapon": "NSW4",
+      "attachments": {
+        "sight": "Mini Flex 1.00x",
+        "muzzle": "Compensator",
+        "barrel": "12.5\" Extended",
+        "toprail": "50 mW Violet",
+        "rightrail": "Taclight - Aimed",
+        "bottomrail": "Slim Angled",
+        "magazine": "36rnd Magazine",
+        "ammo": "Supersonic FMJ",
+        "ergonomic": "Aftermarket Buffer"
       }
     }
   ]
