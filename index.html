@@ -59,7 +59,13 @@
 
   /* Slightly see-through panels, so the background shows through them. */
   .card { background: rgba(21,24,29,.78); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
-          border: 1px solid rgba(255,255,255,.08); border-radius: 10px; overflow: hidden; display: flex; flex-direction: column; }
+          border: 1px solid rgba(255,255,255,.08); border-radius: 10px; overflow: hidden;
+          display: grid; grid-template-rows: auto 1fr auto; }
+  /* Each card's three parts (model, title/notes, attachments+stats) share row heights with the cards
+     beside it, so attachment boxes line up across a row even when one card's stats are open. */
+  @supports (grid-template-rows: subgrid) {
+    .card { grid-row: span 3; grid-template-rows: subgrid; row-gap: 0; }
+  }
   .view { position: relative; aspect-ratio: 16 / 8; max-height: 460px; cursor: grab; touch-action: none;
           background: radial-gradient(120% 90% at 50% 40%, var(--view-a), var(--view-b)); }
   .view:active { cursor: grabbing; }
@@ -72,13 +78,12 @@
   .hint { position: absolute; right: 12px; bottom: 10px; z-index: 3; font-size: 11px; color: var(--muted); opacity: 0; transition: opacity .2s; pointer-events: none; }
   .view:hover .hint { opacity: .9; }
 
-  .meta { padding: 16px 18px 18px; display: flex; flex-direction: column; gap: 10px; flex: 1; }
+  .meta { padding: 16px 18px 12px; display: flex; flex-direction: column; gap: 10px; }
+  .foot { padding: 0 18px 10px; display: flex; flex-direction: column; }
   .meta .wpn { color: var(--muted); font-size: 12px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; }
   .meta h2 { margin: 0; font-size: 20px; line-height: 1.25; }
   .meta .notes { margin: 0; color: var(--muted); }
-  /* margin-top:auto pushes the boxes to the bottom of the card, so they line up across a row
-     even when one build has a longer title or description than its neighbour. */
-  .loadout { margin: auto 0 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+  .loadout { margin: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
   .loadout div.none dd { color: var(--muted); font-weight: 400; }
   .loadout div.na { opacity: .4; }
   .loadout div.na dd { color: var(--muted); font-weight: 400; }
@@ -92,6 +97,23 @@
   .loadout .slide.go { animation: slide var(--dur, 4s) ease-in-out infinite alternate; }
   @keyframes slide { 0%, 18% { transform: translateX(0); } 82%, 100% { transform: translateX(var(--shift)); } }
   @media (prefers-reduced-motion: reduce) { .loadout .slide.go { animation: none; } }
+  /* Collapsed weapon stats under the attachments: just a ▼ until opened. */
+  .stats summary { list-style: none; cursor: pointer; display: grid; place-items: center; margin: 6px auto 0;
+                   width: 34px; height: 20px; border-radius: 4px; color: var(--muted); font-size: 11px; line-height: 1;
+                   transition: color .15s, background .15s; user-select: none; }
+  .stats summary::-webkit-details-marker { display: none; }
+  .stats summary:hover, .stats summary:focus-visible { color: var(--text); background: rgba(255,255,255,.07); outline: none; }
+  .stats summary span { display: inline-block; transition: transform .2s; }
+  .stats[open] summary span { transform: rotate(180deg); }
+  .statgrid { margin: 6px 0 4px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+  .statgrid div { background: rgba(30,34,42,.7); border: 1px solid var(--line); border-radius: 6px; padding: 5px 8px; min-width: 0; }
+  .statgrid .wide { grid-column: span 2; }
+  .statgrid dt { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+  .statgrid dd { margin: 0; font-weight: 600; font-size: 14px; font-variant-numeric: tabular-nums; }
+  .statgrid dt, .statgrid dd { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .statgrid small { color: var(--muted); font-weight: 400; font-size: 12px; }
+  .statnote { margin: 2px 0 4px; color: var(--muted); font-size: 11px; }
+  @media (max-width: 760px) { .statgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   .loadout div.bad { border-color: var(--warn); }
   .loadout div.bad dd { color: var(--warn); }
 
@@ -773,15 +795,31 @@ function frameObject(p) {
   p.controls.update();
 }
 
+// Turn a catalog requirement into hover text: "SOR-556 MK2 Mastery 14" -> "Mastery level 14", etc.
+function unlockText(req) {
+  let m;
+  if ((m = /Mastery (\d+)$/i.exec(req))) return `Mastery level ${m[1]}`;
+  if ((m = /^Rank (\d+)$/i.exec(req))) return `Player rank ${m[1]}`;
+  if (/^default$/i.test(req)) return "Unlocked by default";
+  if ((m = /^Challenge (.+)$/i.exec(req))) return "Challenge: " + m[1].toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase());
+  return req;
+}
+
 // Make any attachment text that doesn't fit its box slide back and forth (see .slide in the CSS).
+// Every box runs on one shared clock: the same pass length, started from the same moment, so all
+// sliding text moves left together and back together (boxes never slide away from each other).
+// Only the distance differs, so text that overflows more moves a little faster.
+const SLIDE_PASS_MS = 3000;
 function fitSlides(box) {
   for (const s of box.querySelectorAll(".slide")) {
     const over = s.offsetWidth - s.parentElement.clientWidth;
     s.classList.toggle("go", over > 1);
     if (over > 1) {
       s.style.setProperty("--shift", `${-over}px`);
-      // ~25 px per second while moving (the moving part is 64% of each pass), at least 2.5 s per pass.
-      s.style.setProperty("--dur", `${Math.max(2.5, over / 25 / 0.64).toFixed(2)}s`);
+      s.style.setProperty("--dur", `${SLIDE_PASS_MS}ms`);
+      // Count every box's animation from the page's start time, so they all share one rhythm,
+      // including boxes that load later or are re-measured after a resize.
+      s.getAnimations().forEach((a) => (a.startTime = 0));
     }
   }
 }
@@ -796,6 +834,48 @@ function setStatus(p, html, isErr) {
   p.status.hidden = !html;
 }
 
+// The collapsed stats section (worked out by the editor's server and saved with the build).
+function makeStats(s) {
+  if (!s || typeof s !== "object") return null;
+  const fmt = (v, n) => (typeof v === "number" ? Number(v.toFixed(n)).toString() : null);
+  const tiles = [];
+  const add = (label, value, tip, wide) => {
+    if (value == null) return;
+    const d = el("div", wide ? "wide" : ""), dd = el("dd");
+    if (Array.isArray(value)) dd.append(...value); else dd.textContent = value;
+    d.append(el("dt", null, label), dd);
+    d.title = tip || label + ": " + dd.textContent;
+    tiles.push(d);
+  };
+  // Damage: one value per step of the drop-off curve, e.g. 26.05 → 20.67 → 17.13.
+  const steps = [];
+  for (const [m, v] of s.dmg || []) if (!steps.length || steps.at(-1)[1] !== v) steps.push([m, v]);
+  if (steps.length) {
+    const shown = steps.length <= 3 ? steps : [steps[0], steps.at(-1)];
+    const pel = s.pellets > 1 ? ` ×${s.pellets} pellets` : "";
+    add("Damage", shown.map(([, v]) => fmt(v, 2)).join(" → ") + pel,
+      "Damage per shot: " + steps.map(([m, v]) => `${fmt(v, 2)} from ${fmt(m, 0)} m`).join(" · ") + pel, true);
+  }
+  if (s.rpm) add("Rate of fire", [document.createTextNode(`${s.rpm} RPM `), el("small", null, s.fire || "")], `Rate of fire: ${s.rpm} rounds per minute (${s.fire})`);
+  add("Magazine", s.mag, s.mag && s.mag.includes("+1") ? `Magazine: ${s.mag} (one more in the chamber)` : null);
+  const [tac, empty] = s.reload || [];
+  if (tac != null || empty != null)
+    add("Reload", tac != null && empty != null ? `${fmt(tac, 2)} / ${fmt(empty, 2)} s` : `${fmt(tac ?? empty, 2)} s`,
+      `Reload: ${tac != null ? fmt(tac, 2) + " s with rounds left" : ""}${tac != null && empty != null ? " · " : ""}${empty != null ? fmt(empty, 2) + " s from empty" : ""}`);
+  if (s.v0) add("Muzzle velocity", `${s.v0} m/s`);
+  if (s.ads) add("ADS time", `${Math.round(s.ads * 1000)} ms`, `Aim-down-sights time: ${Math.round(s.ads * 1000)} ms`);
+  if (s.head) add("Headshot", `×${s.head.toFixed(2)}`, `Headshot multiplier: ×${s.head.toFixed(2)}`);
+  if (!tiles.length) return null;
+  const box = el("details", "stats"), sum = el("summary"), grid = el("dl", "statgrid");
+  sum.append(el("span", null, "▼"));
+  sum.title = "Weapon stats";
+  sum.setAttribute("aria-label", "Weapon stats");
+  grid.append(...tiles);
+  box.append(sum, grid);
+  if (Array.isArray(s.missing) && s.missing.length) box.append(el("p", "statnote", "Not counted in these stats: " + s.missing.join(", ")));
+  return box;
+}
+
 function makePanel(build, i) {
   const card = el("article", "card");
   const view = el("div", "view");
@@ -807,8 +887,11 @@ function makePanel(build, i) {
   meta.append(wpn, h2);
   if (build.notes) meta.append(el("p", "notes", build.notes));
   const dl = el("dl", "loadout");
-  meta.append(dl);
-  card.append(view, meta);
+  const foot = el("div", "foot");
+  foot.append(dl);
+  const stats = makeStats(build.stats);
+  if (stats) foot.append(stats);
+  card.append(view, meta, foot);
   document.getElementById("list").append(card);
 
   const camera = new THREE.PerspectiveCamera(30, 2, 0.01, 50);
@@ -842,6 +925,8 @@ async function loadPanel(p) {
     const bySlot = new Map([...shown.map((s) => [s.slot, { name: s.name, ok: true }]),
                             ...bad.map((s) => [s.slot, { name: s.val + " (not found)", ok: false }])]);
     p.dl.hidden = !has.size;
+    // What unlocks each chosen attachment (saved into builds.json by the editor's server).
+    const unlockBySlot = new Map(Object.entries(b.unlocks || {}).map(([k, u]) => [SLOT_ALIASES[norm(k)] || norm(k), u && u.req]));
     p.dl.replaceChildren(...slotLayout(has).map((slot) => {
       const r = bySlot.get(slot);
       const name = r ? r.name : !has.has(slot) ? "—" : slot === "ammo" ? "Standard" : "—";
@@ -849,7 +934,9 @@ async function loadPanel(p) {
       const label = SLOT_LABELS[slot] || slot;
       const dt = el("dt"), dd = el("dd");
       dt.append(el("span", "slide", label));
-      dd.append(el("span", "slide", name)); dd.title = name;
+      dd.append(el("span", "slide", name));
+      const req = r && r.ok && unlockBySlot.get(slot);
+      d.title = req ? `${name}\nUnlock: ${unlockText(req)}` : name;
       d.append(dt, dd);
       return d;
     }));
