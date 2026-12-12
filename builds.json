@@ -13,6 +13,64 @@
         "barrel": "18\" US-LB",
         "bottomrail": "Alloy Vertical",
         "magazine": "40rnd Magazine"
+      },
+      "unlocks": {
+        "sight": {
+          "name": "3VZR 1.75x",
+          "req": "SOR-556 MK2 Mastery 1"
+        },
+        "muzzle": {
+          "name": "Standard Suppressor",
+          "req": "SOR-556 MK2 Mastery 7"
+        },
+        "barrel": {
+          "name": "18\" US-LB",
+          "req": "SOR-556 MK2 Mastery 9"
+        },
+        "bottomrail": {
+          "name": "Alloy Vertical",
+          "req": "SOR-556 MK2 Mastery 2"
+        },
+        "magazine": {
+          "name": "40rnd Magazine",
+          "req": "SOR-556 MK2 Mastery 5"
+        }
+      },
+      "stats": {
+        "dmg": [
+          [
+            0,
+            26.05
+          ],
+          [
+            21,
+            26.05
+          ],
+          [
+            21,
+            20.67
+          ],
+          [
+            75,
+            20.67
+          ],
+          [
+            75,
+            17.13
+          ]
+        ],
+        "pellets": 1,
+        "rpm": 568,
+        "fire": "Auto",
+        "mag": "40+1",
+        "reload": [
+          2.38,
+          2.67
+        ],
+        "v0": 960,
+        "ads": 0.3,
+        "head": 1.4,
+        "sig": "6628906b68fb73c2"
       }
     },
     {
@@ -28,6 +86,92 @@
         "magazine": "30rnd Magazine",
         "ammo": "Polymer Case",
         "ergonomic": "Aftermarket Buffer"
+      },
+      "unlocks": {
+        "sight": {
+          "name": "1p87 1.50x",
+          "req": "BROD 3 Mastery 19"
+        },
+        "muzzle": {
+          "name": "Flash Hider",
+          "req": "Season 4 Battle Pass Night Parade Tier 11"
+        },
+        "barrel": {
+          "name": "7\" Compact",
+          "req": "BROD 3 Mastery 6"
+        },
+        "toprail": {
+          "name": "50 mW Violet",
+          "req": "BROD 3 Mastery 10"
+        },
+        "bottomrail": {
+          "name": "6H64 Vertical",
+          "req": "BROD 3 Mastery 26"
+        },
+        "magazine": {
+          "name": "30rnd Magazine",
+          "req": "Season 4 Battle Pass Night Parade Tier 11"
+        },
+        "ammo": {
+          "name": "Polymer Case",
+          "req": "BROD 3 Mastery 14"
+        },
+        "ergonomic": {
+          "name": "Aftermarket Buffer",
+          "req": "BROD 3 Mastery 25"
+        }
+      },
+      "stats": {
+        "dmg": [
+          [
+            0,
+            26.05
+          ],
+          [
+            9,
+            26.05
+          ],
+          [
+            9,
+            21.56
+          ],
+          [
+            21,
+            21.56
+          ],
+          [
+            21,
+            17.74
+          ],
+          [
+            36,
+            17.74
+          ],
+          [
+            36,
+            17.13
+          ],
+          [
+            75,
+            17.13
+          ],
+          [
+            75,
+            14.62
+          ]
+        ],
+        "pellets": 1,
+        "rpm": 831,
+        "fire": "Auto",
+        "mag": "30+1",
+        "reload": [
+          2.22,
+          3.05
+        ],
+        "v0": 450,
+        "ads": 0.2,
+        "head": 1.4,
+        "sig": "81f869733e5547dc"
       }
     },
     {
@@ -43,6 +187,96 @@
         "magazine": "36rnd Magazine",
         "ammo": "Supersonic FMJ",
         "ergonomic": "Aftermarket Buffer"
+      },
+      "unlocks": {
+        "sight": {
+          "name": "Mini Flex 1.00x",
+          "req": "NSW4 Mastery 19"
+        },
+        "muzzle": {
+          "name": "Compensator",
+          "req": "NSW4 Mastery 13"
+        },
+        "barrel": {
+          "name": "12.5\" Extended",
+          "req": "NSW4 Mastery 1"
+        },
+        "toprail": {
+          "name": "50 mW Violet",
+          "req": "NSW4 Mastery 11"
+        },
+        "rightrail": {
+          "name": "Taclight - Aimed",
+          "req": "NSW4 Mastery 20"
+        },
+        "bottomrail": {
+          "name": "Slim Angled",
+          "req": "NSW4 Mastery 12"
+        },
+        "magazine": {
+          "name": "36rnd Magazine",
+          "req": "NSW4 Mastery 26"
+        },
+        "ammo": {
+          "name": "Supersonic FMJ",
+          "req": "NSW4 Mastery 20"
+        },
+        "ergonomic": {
+          "name": "Aftermarket Buffer",
+          "req": "NSW4 Mastery 25"
+        }
+      },
+      "stats": {
+        "dmg": [
+          [
+            0,
+            35.22
+          ],
+          [
+            9,
+            35.22
+          ],
+          [
+            9,
+            26.05
+          ],
+          [
+            21,
+            26.05
+          ],
+          [
+            21,
+            20.67
+          ],
+          [
+            36,
+            20.67
+          ],
+          [
+            36,
+            17.13
+          ],
+          [
+            75,
+            17.13
+          ],
+          [
+            75,
+            14.62
+          ]
+        ],
+        "pellets": 1,
+        "rpm": 655,
+        "fire": "Auto",
+        "mag": "36+1",
+        "reload": [
+          2.37,
+          3
+        ],
+        "v0": 764,
+        "ads": 0.2,
+        "head": 1.57,
+        "sig": "c4e30262b89d066e"
       }
     },
     {
@@ -56,6 +290,88 @@
         "bottomrail": "Ribbed Vertical",
         "magazine": "30rnd Fast Mag",
         "ergonomic": "Aftermarket Buffer"
+      },
+      "unlocks": {
+        "sight": {
+          "name": "Mini Flex 1.00x",
+          "req": "M4A1 Mastery 2"
+        },
+        "muzzle": {
+          "name": "Hybrid Suppressor (L)",
+          "req": "Challenge SEASON 4 HARDWARE 3"
+        },
+        "barrel": {
+          "name": "11.5\" Commando",
+          "req": "Rank 2"
+        },
+        "toprail": {
+          "name": "50 mW Violet",
+          "req": "Challenge SEASON 2 HARDWARE 1"
+        },
+        "bottomrail": {
+          "name": "Ribbed Vertical",
+          "req": "M4A1 Mastery 9"
+        },
+        "magazine": {
+          "name": "30rnd Fast Mag",
+          "req": "M4A1 Mastery 22"
+        },
+        "ergonomic": {
+          "name": "Aftermarket Buffer",
+          "req": "Challenge SEASON 3 HARDWARE 2"
+        }
+      },
+      "stats": {
+        "dmg": [
+          [
+            0,
+            26.05
+          ],
+          [
+            9,
+            26.05
+          ],
+          [
+            9,
+            21.56
+          ],
+          [
+            21,
+            21.56
+          ],
+          [
+            21,
+            17.74
+          ],
+          [
+            36,
+            17.74
+          ],
+          [
+            36,
+            17.13
+          ],
+          [
+            75,
+            17.13
+          ],
+          [
+            75,
+            14.62
+          ]
+        ],
+        "pellets": 1,
+        "rpm": 900,
+        "fire": "Auto",
+        "mag": "30+1",
+        "reload": [
+          1.9,
+          2.33
+        ],
+        "v0": 472,
+        "ads": 0.2,
+        "head": 1.4,
+        "sig": "30f249b617ac7885"
       }
     },
     {
@@ -71,6 +387,92 @@
         "bottomrail": "Slim Handstop",
         "magazine": "20rnd Magazine",
         "ergonomic": "Aftermarket Buffer"
+      },
+      "unlocks": {
+        "sight": {
+          "name": "1p87 1.50x",
+          "req": "M4A1 Mastery 19"
+        },
+        "muzzle": {
+          "name": "Flash Hider",
+          "req": "Rank 2"
+        },
+        "barrel": {
+          "name": "11.5\" Commando",
+          "req": "Rank 2"
+        },
+        "toprail": {
+          "name": "5 mW Green",
+          "req": "M4A1 Mastery 12"
+        },
+        "rightrail": {
+          "name": "Flashlight",
+          "req": "M4A1 Mastery 8"
+        },
+        "bottomrail": {
+          "name": "Slim Handstop",
+          "req": "Challenge SEASON 1 HARDWARE 4"
+        },
+        "magazine": {
+          "name": "20rnd Magazine",
+          "req": "M4A1 Mastery 14"
+        },
+        "ergonomic": {
+          "name": "Aftermarket Buffer",
+          "req": "Challenge SEASON 3 HARDWARE 2"
+        }
+      },
+      "stats": {
+        "dmg": [
+          [
+            0,
+            26.05
+          ],
+          [
+            9,
+            26.05
+          ],
+          [
+            9,
+            21.56
+          ],
+          [
+            21,
+            21.56
+          ],
+          [
+            21,
+            17.74
+          ],
+          [
+            36,
+            17.74
+          ],
+          [
+            36,
+            17.13
+          ],
+          [
+            75,
+            17.13
+          ],
+          [
+            75,
+            14.62
+          ]
+        ],
+        "pellets": 1,
+        "rpm": 900,
+        "fire": "Auto",
+        "mag": "20+1",
+        "reload": [
+          2.15,
+          2.63
+        ],
+        "v0": 472,
+        "ads": 0.133,
+        "head": 1.4,
+        "sig": "c5b28e1236af08ca"
       }
     },
     {
@@ -85,6 +487,72 @@
         "bottomrail": "Folding Stubby",
         "magazine": "45rnd Fast Mag",
         "ammo": "Synthetic Tip"
+      },
+      "unlocks": {
+        "sight": {
+          "name": "LDS 4.50x",
+          "req": "RPK-74M Mastery 16"
+        },
+        "muzzle": {
+          "name": "Double-port Brake",
+          "req": "RPK-74M Mastery 18"
+        },
+        "barrel": {
+          "name": "590mm Factory",
+          "req": "Season 3 Battle Pass Warlords Hunters Tier 11"
+        },
+        "toprail": {
+          "name": "5 mW Red",
+          "req": "RPK-74M Mastery 6"
+        },
+        "bottomrail": {
+          "name": "Folding Stubby",
+          "req": "RPK-74M Mastery 7"
+        },
+        "magazine": {
+          "name": "45rnd Fast Mag",
+          "req": "RPK-74M Mastery 22"
+        },
+        "ammo": {
+          "name": "Synthetic Tip",
+          "req": "RPK-74M Mastery 38"
+        }
+      },
+      "stats": {
+        "dmg": [
+          [
+            0,
+            20.67
+          ],
+          [
+            21,
+            20.67
+          ],
+          [
+            21,
+            17.13
+          ],
+          [
+            75,
+            17.13
+          ],
+          [
+            75,
+            14.62
+          ]
+        ],
+        "pellets": 1,
+        "rpm": 686,
+        "fire": "Auto",
+        "mag": "45+1",
+        "reload": [
+          2.46,
+          2.74
+        ],
+        "v0": 1010,
+        "ads": 0.3,
+        "head": 1.8,
+        "sig": "095e02743726ba0e"
       }
     },
     {
@@ -101,6 +569,80 @@
         "magazine": "3rnd Magazine",
         "ammo": "Match Grade",
         "ergonomic": "Improved Mag Catch"
+      },
+      "unlocks": {
+        "sight": {
+          "name": "LERT 8.00x",
+          "req": "Interdictor Mastery 4"
+        },
+        "secondarysight": {
+          "name": "Anti-Glare Coating",
+          "req": "Interdictor Mastery 39"
+        },
+        "muzzle": {
+          "name": "Flash Hider",
+          "req": "Interdictor Mastery 11"
+        },
+        "barrel": {
+          "name": "32\" Custom",
+          "req": "Interdictor Mastery 6"
+        },
+        "toprail": {
+          "name": "120 mW Blue",
+          "req": "Interdictor Mastery 34"
+        },
+        "bottomrail": {
+          "name": "Slim Angled",
+          "req": "Interdictor Mastery 23"
+        },
+        "magazine": {
+          "name": "3rnd Magazine",
+          "req": "Interdictor Mastery 13"
+        },
+        "ammo": {
+          "name": "Match Grade",
+          "req": "Interdictor Mastery 33"
+        },
+        "ergonomic": {
+          "name": "Improved Mag Catch",
+          "req": "Interdictor Mastery 18"
+        }
+      },
+      "stats": {
+        "dmg": [
+          [
+            100,
+            80
+          ],
+          [
+            120,
+            100
+          ],
+          [
+            160,
+            100
+          ],
+          [
+            180,
+            80
+          ],
+          [
+            200,
+            80
+          ]
+        ],
+        "pellets": 1,
+        "rpm": 31,
+        "fire": "Bolt",
+        "mag": "3+1",
+        "reload": [
+          3.29,
+          4.54
+        ],
+        "v0": 916,
+        "ads": 0.367,
+        "head": 1.75,
+        "sig": "603d6b953f291733"
       }
     },
     {
@@ -115,6 +657,72 @@
         "magazine": "30rnd Fast Mag",
         "leftrail": "Taclight - Hip",
         "ammo": "Hollow Point"
+      },
+      "unlocks": {
+        "sight": {
+          "name": "TH-RDS 1.00x",
+          "req": "Challenge SEASON 2 HARDWARE 2"
+        },
+        "muzzle": {
+          "name": "CQB Suppressor",
+          "req": "PW7A2 Mastery 31"
+        },
+        "barrel": {
+          "name": "180mm Prototype",
+          "req": "PW7A2 Mastery 14"
+        },
+        "bottomrail": {
+          "name": "Rubberized Vertical",
+          "req": "Challenge SEASON 5 HARDWARE 3"
+        },
+        "magazine": {
+          "name": "30rnd Fast Mag",
+          "req": "PW7A2 Mastery 15"
+        },
+        "leftrail": {
+          "name": "Taclight - Hip",
+          "req": "Challenge SEASON 2 HARDWARE 1"
+        },
+        "ammo": {
+          "name": "Hollow Point",
+          "req": "PW7A2 Mastery 28"
+        }
+      },
+      "stats": {
+        "dmg": [
+          [
+            0,
+            17.13
+          ],
+          [
+            21,
+            17.13
+          ],
+          [
+            21,
+            14.62
+          ],
+          [
+            75,
+            14.62
+          ],
+          [
+            75,
+            12.76
+          ]
+        ],
+        "pellets": 1,
+        "rpm": 947,
+        "fire": "Auto",
+        "mag": "30+1",
+        "reload": [
+          1.86,
+          2.63
+        ],
+        "v0": 576,
+        "ads": 0.2,
+        "head": 1.57,
+        "sig": "729ed55f7a336de1"
       }
     },
     {
@@ -127,6 +735,68 @@
         "bottomrail": "Slim Angled",
         "magazine": "30rnd Fast Mag",
         "ammo": "Polymer Case"
+      },
+      "unlocks": {
+        "sight": {
+          "name": "Mini Flex 1.00x",
+          "req": "KORD 6P67 Mastery 4"
+        },
+        "muzzle": {
+          "name": "Long Suppressor",
+          "req": "KORD 6P67 Mastery 32"
+        },
+        "barrel": {
+          "name": "415mm Cryogenic",
+          "req": "Challenge SEASON 3 HARDWARE 6"
+        },
+        "bottomrail": {
+          "name": "Slim Angled",
+          "req": "KORD 6P67 Mastery 23"
+        },
+        "magazine": {
+          "name": "30rnd Fast Mag",
+          "req": "KORD 6P67 Mastery 4"
+        },
+        "ammo": {
+          "name": "Polymer Case",
+          "req": "KORD 6P67 Mastery 38"
+        }
+      },
+      "stats": {
+        "dmg": [
+          [
+            0,
+            20.67
+          ],
+          [
+            21,
+            20.67
+          ],
+          [
+            21,
+            17.13
+          ],
+          [
+            75,
+            17.13
+          ],
+          [
+            75,
+            14.62
+          ]
+        ],
+        "pellets": 1,
+        "rpm": 900,
+        "fire": "Auto",
+        "mag": "30+1",
+        "reload": [
+          2.17,
+          2.67
+        ],
+        "v0": 724,
+        "ads": 0.2,
+        "head": 1.4,
+        "sig": "98e083efe6b715c3"
       }
     },
     {
@@ -140,6 +810,84 @@
         "barrel": "409mm Cryogenic",
         "bottomrail": "6H64 Vertical",
         "magazine": "30rnd Magazine"
+      },
+      "unlocks": {
+        "sight": {
+          "name": "Mini Flex 1.00x",
+          "req": "NVO-228E Mastery 2"
+        },
+        "ergonomic": {
+          "name": "Aftermarket Buffer",
+          "req": "Challenge SEASON 3 HARDWARE 2"
+        },
+        "muzzle": {
+          "name": "Hybrid Suppressor (L)",
+          "req": "Challenge SEASON 4 HARDWARE 3"
+        },
+        "barrel": {
+          "name": "409mm Cryogenic",
+          "req": "Challenge SEASON 3 HARDWARE 6"
+        },
+        "bottomrail": {
+          "name": "6H64 Vertical",
+          "req": "NVO-228E Mastery 16"
+        },
+        "magazine": {
+          "name": "30rnd Magazine",
+          "req": "Challenge RAPID FIRE 2"
+        }
+      },
+      "stats": {
+        "dmg": [
+          [
+            0,
+            35.22
+          ],
+          [
+            9,
+            35.22
+          ],
+          [
+            9,
+            27.48
+          ],
+          [
+            21,
+            27.48
+          ],
+          [
+            21,
+            21.56
+          ],
+          [
+            36,
+            21.56
+          ],
+          [
+            36,
+            20.67
+          ],
+          [
+            75,
+            20.67
+          ],
+          [
+            75,
+            17.13
+          ]
+        ],
+        "pellets": 1,
+        "rpm": 655,
+        "fire": "Auto",
+        "mag": "30+1",
+        "reload": [
+          2.43,
+          2.9
+        ],
+        "v0": 626,
+        "ads": 0.25,
+        "head": 1.4,
+        "sig": "5bcb920b0908a383"
       }
     },
     {
@@ -153,6 +901,84 @@
         "barrel": "16.5\" Rifle",
         "bottomrail": "6H64 Vertical",
         "magazine": "25rnd Magazine"
+      },
+      "unlocks": {
+        "sight": {
+          "name": "Mini Flex 1.00x",
+          "req": "M417 A2 Mastery 2"
+        },
+        "ergonomic": {
+          "name": "Aftermarket Buffer",
+          "req": "Challenge SEASON 3 HARDWARE 2"
+        },
+        "muzzle": {
+          "name": "Hybrid Suppressor (L)",
+          "req": "Challenge SEASON 4 HARDWARE 3"
+        },
+        "barrel": {
+          "name": "16.5\" Rifle",
+          "req": "M417 A2 Mastery 5"
+        },
+        "bottomrail": {
+          "name": "6H64 Vertical",
+          "req": "M417 A2 Mastery 18"
+        },
+        "magazine": {
+          "name": "25rnd Magazine",
+          "req": "M417 A2 Mastery 29"
+        }
+      },
+      "stats": {
+        "dmg": [
+          [
+            0,
+            35.22
+          ],
+          [
+            9,
+            35.22
+          ],
+          [
+            9,
+            27.48
+          ],
+          [
+            21,
+            27.48
+          ],
+          [
+            21,
+            21.56
+          ],
+          [
+            36,
+            21.56
+          ],
+          [
+            36,
+            20.67
+          ],
+          [
+            75,
+            20.67
+          ],
+          [
+            75,
+            17.13
+          ]
+        ],
+        "pellets": 1,
+        "rpm": 655,
+        "fire": "Auto",
+        "mag": "25+1",
+        "reload": [
+          2.47,
+          2.57
+        ],
+        "v0": 700,
+        "ads": 0.25,
+        "head": 1.4,
+        "sig": "d8205aefb1b696cc"
       }
     },
     {
@@ -167,6 +993,88 @@
         "barrel": "303mm LB",
         "bottomrail": "Full Angled",
         "magazine": "30rnd Fast Mag"
+      },
+      "unlocks": {
+        "rightrail": {
+          "name": "5 mW Green",
+          "req": "SG 553R Mastery 12"
+        },
+        "sight": {
+          "name": "Mini Flex 1.00x",
+          "req": "SG 553R Mastery 2"
+        },
+        "ergonomic": {
+          "name": "Aftermarket Buffer",
+          "req": "Challenge SEASON 3 HARDWARE 2"
+        },
+        "muzzle": {
+          "name": "Hybrid Suppressor (L)",
+          "req": "Challenge SEASON 4 HARDWARE 3"
+        },
+        "barrel": {
+          "name": "303mm LB",
+          "req": "SG 553R Mastery 2"
+        },
+        "bottomrail": {
+          "name": "Full Angled",
+          "req": "SG 553R Mastery 27"
+        },
+        "magazine": {
+          "name": "30rnd Fast Mag",
+          "req": "SG 553R Mastery 22"
+        }
+      },
+      "stats": {
+        "dmg": [
+          [
+            0,
+            35.22
+          ],
+          [
+            9,
+            35.22
+          ],
+          [
+            9,
+            26.05
+          ],
+          [
+            21,
+            26.05
+          ],
+          [
+            21,
+            20.67
+          ],
+          [
+            36,
+            20.67
+          ],
+          [
+            36,
+            17.13
+          ],
+          [
+            75,
+            17.13
+          ],
+          [
+            75,
+            14.62
+          ]
+        ],
+        "pellets": 1,
+        "rpm": 720,
+        "fire": "Auto",
+        "mag": "30+1",
+        "reload": [
+          2.17,
+          2.54
+        ],
+        "v0": 604,
+        "ads": 0.2,
+        "head": 1.4,
+        "sig": "364df8035fb6360f"
       }
     }
   ]
