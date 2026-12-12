@@ -77,6 +77,8 @@
   @keyframes spin { to { transform: rotate(360deg); } }
   .hint { position: absolute; right: 12px; bottom: 10px; z-index: 3; font-size: 11px; color: var(--muted); opacity: 0; transition: opacity .2s; pointer-events: none; }
   .view:hover .hint { opacity: .9; }
+  .view.nodrag { cursor: default; }
+  .view.nodrag .hint { display: none; }
 
   .meta { padding: 16px 18px 12px; display: flex; flex-direction: column; gap: 10px; }
   .foot { padding: 0 18px 10px; display: flex; flex-direction: column; }
@@ -876,6 +878,19 @@ function makeStats(s) {
   return box;
 }
 
+// On phone-sized screens, models can't be dragged: a swipe over a model scrolls the page instead,
+// and the model keeps turning on its own. Same width as the phone layout in the CSS (760px).
+const PHONE = window.matchMedia("(max-width: 760px)");
+function setDragMode(p) {
+  const phone = PHONE.matches;
+  p.controls.enabled = !phone;
+  // OrbitControls sets touch-action:none on the element itself, which blocks scrolling; undo that on phones.
+  p.view.style.touchAction = phone ? "pan-x pan-y" : "none";
+  p.view.classList.toggle("nodrag", phone);
+  if (phone) p.controls.autoRotate = !!PAGE.autoRotate; // resume spinning if it was stopped by an earlier drag
+}
+PHONE.addEventListener("change", () => panels.forEach(setDragMode));
+
 function makePanel(build, i) {
   const card = el("article", "card");
   const view = el("div", "view");
@@ -900,7 +915,8 @@ function makePanel(build, i) {
   Object.assign(controls, { enableDamping: true, enableZoom: false, enablePan: false, autoRotate: !!PAGE.autoRotate, autoRotateSpeed: 1.2 });
   const p = { build, card, view, status, wpn, dl, camera, controls, group: null, touched: false, loading: false };
   controls.addEventListener("start", () => { p.touched = true; controls.autoRotate = false; });
-  view.addEventListener("dblclick", () => { if (!p.group) return; p.touched = false; p.resetDir = true; frameObject(p); p.resetDir = false; controls.autoRotate = !!PAGE.autoRotate; });
+  setDragMode(p);
+  view.addEventListener("dblclick", () => { if (!p.group || !controls.enabled) return; p.touched = false; p.resetDir = true; frameObject(p); p.resetDir = false; controls.autoRotate = !!PAGE.autoRotate; });
   setStatus(p, '<div><div class="spin"></div>Loading…</div>');
   panels.push(p);
   return p;
